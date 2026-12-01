@@ -3,17 +3,20 @@ package io.github.wal_n.hkid.internal;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ResourceJsonTest {
-    @Test
-    void rejectsJsonOutsideTheStrictStandard() {
+    @ParameterizedTest
+    @ValueSource(strings = {"invalid-trailing-comma.json", "invalid-trailing-content.json", "invalid-duplicate-key.json"})
+    void rejectsInvalidJsonResources(String resource) {
         assertThrows(
                 IllegalStateException.class,
                 () -> ResourceJson.readObject(
-                        "io/github/wal_n/hkid/internal/invalid-trailing-comma.json"));
+                        "io/github/wal_n/hkid/internal/" + resource));
     }
 
     @Test
@@ -29,5 +32,14 @@ class ResourceJsonTest {
         assertThrows(
                 IllegalStateException.class,
                 () -> ResourceJson.requireString(object, "schemaVersion", "test object"));
+    }
+
+    @Test
+    void rejectsNegativeZeroAsAnInteger() {
+        JsonObject object = JsonParser.parseString("{\"positive\":0,\"negative\":-0}").getAsJsonObject();
+
+        assertEquals(0, ResourceJson.requireInteger(object, "positive", "test object"));
+        assertThrows(IllegalStateException.class,
+                () -> ResourceJson.requireInteger(object, "negative", "test object"));
     }
 }

@@ -126,8 +126,10 @@ Cantonese romanisation. Inspect the bundled seed with `ChineseNameEntry.all()`.
 `date_in_range(start, end)` includes the start and excludes the end, which
 defaults to today. `card()` uses today and `card_on(date)` uses the supplied
 date. Both default to ages 11 through 85 and sample birthplace using 2021
-census weights. Set inclusive age bounds within 11 to 100 and select a
-birthplace with `"Z"`, `"X"`, `"W"` or `"O"`. Generated numbers can
+census weights. To customise the bundled defaults, edit `data/card-generation.json`
+and rebuild the wheel. Set inclusive age bounds within 11 to 100 and select a
+birthplace with `"Z"`, `"X"`, `"W"` or `"O"`. An age bound uses the bundled
+default when omitted or passed as `...`. Generated numbers can
 coincide with real HKIDs and are intended for isolated test data.
 
 ## Install a CI wheel

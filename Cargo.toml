@@ -11,6 +11,7 @@ include = [
     "/rust/src/**",
     "/rust/tests/**",
     "/rust/README.md",
+    "/data/card-generation.json",
     "/data/chinese-name-seed.csv",
     "/data/defined-prefixes.json",
     "/data/hkid-symbols.json",

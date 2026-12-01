@@ -175,10 +175,11 @@ assert_eq!(name.chinese.commercial_codes().len(), 4);
 
 `card()` uses today's local date and picks the sex at random.
 Use `card_with_sex` to specify the sex or `card_on` to supply a reference date.
-All three methods pick an age uniformly from 11 to 85 inclusive. They sample
+By default all three methods pick an age uniformly from 11 to 85 inclusive and sample
 birthplace independently using the all-ages distribution from Hong Kong's 2021
 Population Census (61.7% Hong Kong, 28.9% mainland China, 0.7% Macao and 8.7%
-elsewhere, including Taiwan). Generated cards include a checksum-valid number,
+elsewhere, including Taiwan). To customise the bundled defaults, edit
+`data/card-generation.json` and rebuild. Generated cards include a checksum-valid number,
 matching bilingual names and codes, and symbols appropriate at registration.
 
 `number()` uses a defined prefix. Use `number_from_prefixes` to supply a list,
@@ -190,7 +191,7 @@ Passing `None` uses today's local date as the end.
 
 Run the following commands from the repository root with Rust 1.100.0
 (2024 edition). The package includes the shared number, symbol, name and card fixtures
-and embeds the prefix table, symbol table, and Chinese name seed.
+and embeds the prefix table, symbol table, Chinese name seed and card generation settings.
 
 ```sh
 cargo fmt --check
