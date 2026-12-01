@@ -1,43 +1,162 @@
-use super::HkidGenerator;
-use crate::HkidSymbol;
+use std::sync::LazyLock;
 
-// Cumulative resident counts by birthplace in the 2021 Hong Kong Population Census.
-const HONG_KONG_END: u32 = 4_574_834;
-const MAINLAND_END: u32 = HONG_KONG_END + 2_144_126;
-const MACAO_END: u32 = MAINLAND_END + 51_975;
-const POPULATION: u32 = MACAO_END + 17_761 + 624_374; // Taiwan and all other places
+use serde::Deserialize;
 
-impl HkidGenerator {
-    pub(super) fn census_birthplace(&mut self) -> HkidSymbol {
-        birthplace_for_ticket(self.rng.u32(..POPULATION))
+use super::CardGenerationOptions;
+use crate::{HkidSymbol, json_object::Object};
+
+const CONFIG_DATA: &str = include_str!("../../../data/card-generation.json");
+pub(super) static CARD_GENERATION: LazyLock<CardGenerationConfig> =
+    LazyLock::new(|| load_config(CONFIG_DATA).expect("invalid bundled card-generation.json"));
+
+pub(super) struct CardGenerationConfig {
+    pub(super) default_options: CardGenerationOptions,
+    birthplace_intervals: [(HkidSymbol, u32); 4],
+}
+
+impl CardGenerationConfig {
+    pub(super) fn sample_birthplace(&self, rng: &mut fastrand::Rng) -> HkidSymbol {
+        self.birthplace_for_ticket(rng.u32(..self.total_weight()))
+    }
+
+    fn total_weight(&self) -> u32 {
+        self.birthplace_intervals.last().unwrap().1
+    }
+
+    fn birthplace_for_ticket(&self, ticket: u32) -> HkidSymbol {
+        self.birthplace_intervals
+            .iter()
+            .find_map(|&(symbol, end)| (ticket < end).then_some(symbol))
+            .expect("ticket must be within the total birthplace weight")
     }
 }
 
-fn birthplace_for_ticket(ticket: u32) -> HkidSymbol {
-    match ticket {
-        0..HONG_KONG_END => HkidSymbol::BornInHongKong,
-        HONG_KONG_END..MAINLAND_END => HkidSymbol::BornInMainland,
-        MAINLAND_END..MACAO_END => HkidSymbol::BornInMacao,
-        MACAO_END..POPULATION => HkidSymbol::BornElsewhere,
-        _ => unreachable!("ticket must be within the census population"),
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ConfigData {
+    schema_version: i32,
+    default_age_range: Object<AgeRange>,
+    birthplace_weights: Object<BirthplaceWeights>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AgeRange {
+    min: i32,
+    max: i32,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE", deny_unknown_fields)]
+struct BirthplaceWeights {
+    born_in_hong_kong: i32,
+    born_in_mainland: i32,
+    born_in_macao: i32,
+    born_elsewhere: i32,
+}
+
+fn load_config(input: &str) -> Result<CardGenerationConfig, String> {
+    let Object(data): Object<ConfigData> =
+        serde_json::from_str(input).map_err(|error| error.to_string())?;
+    if data.schema_version != 1 {
+        return Err(format!(
+            "unsupported schema version {}",
+            data.schema_version
+        ));
     }
+
+    let AgeRange { min, max } = data.default_age_range.0;
+    let default_options = CardGenerationOptions::new(min..=max, None)
+        .map_err(|error| format!("invalid defaultAgeRange: {error}"))?;
+
+    let weights = data.birthplace_weights;
+    let mut birthplace_intervals = [
+        (HkidSymbol::BornInHongKong, weights.born_in_hong_kong),
+        (HkidSymbol::BornInMainland, weights.born_in_mainland),
+        (HkidSymbol::BornInMacao, weights.born_in_macao),
+        (HkidSymbol::BornElsewhere, weights.born_elsewhere),
+    ];
+    let mut total = 0i32;
+    for (symbol, weight) in &mut birthplace_intervals {
+        if *weight < 0 {
+            return Err(format!("negative birthplace weight for {symbol:?}"));
+        }
+        total = total
+            .checked_add(*weight)
+            .ok_or("total birthplace weight exceeds 2147483647")?;
+        *weight = total;
+    }
+    if total == 0 {
+        return Err("total birthplace weight must be positive".into());
+    }
+
+    Ok(CardGenerationConfig {
+        default_options,
+        birthplace_intervals: birthplace_intervals.map(|(symbol, end)| (symbol, end as u32)),
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{HkidGenerator, NaiveDate};
+
+    const CUSTOM_CONFIG: &str = r#"{
+        "schemaVersion": 1,
+        "defaultAgeRange": {"min": 90, "max": 90},
+        "birthplaceWeights": {
+            "BORN_IN_HONG_KONG": 0,
+            "BORN_IN_MAINLAND": 0,
+            "BORN_IN_MACAO": 1,
+            "BORN_ELSEWHERE": 0
+        }
+    }"#;
 
     #[test]
     fn census_tickets_match_the_2021_birthplace_counts() {
-        assert_eq!(POPULATION, 7_413_070);
+        assert_eq!(CARD_GENERATION.total_weight(), 7_413_070);
         for (first, last, birthplace) in [
             (0, 4_574_833, HkidSymbol::BornInHongKong),
             (4_574_834, 6_718_959, HkidSymbol::BornInMainland),
             (6_718_960, 6_770_934, HkidSymbol::BornInMacao),
             (6_770_935, 7_413_069, HkidSymbol::BornElsewhere),
         ] {
-            assert_eq!(birthplace_for_ticket(first), birthplace);
-            assert_eq!(birthplace_for_ticket(last), birthplace);
+            assert_eq!(CARD_GENERATION.birthplace_for_ticket(first), birthplace);
+            assert_eq!(CARD_GENERATION.birthplace_for_ticket(last), birthplace);
+        }
+    }
+
+    #[test]
+    fn custom_config_sets_age_options_and_samples_the_nonzero_birthplace() {
+        let config = load_config(CUSTOM_CONFIG).unwrap();
+        assert_eq!(config.total_weight(), 1);
+        assert_eq!(
+            config.sample_birthplace(&mut fastrand::Rng::new()),
+            HkidSymbol::BornInMacao
+        );
+
+        let reference = NaiveDate::from_ymd_opt(2026, 7, 27).unwrap();
+        let card = HkidGenerator::new()
+            .card_with_options(reference, None, config.default_options)
+            .unwrap();
+        assert_eq!(card.age_on(reference).unwrap(), Some(90));
+    }
+
+    #[test]
+    fn config_rejects_duplicate_fields_trailing_data_and_negative_zero() {
+        for (input, expected) in [
+            (
+                CUSTOM_CONFIG.replace("\"min\": 90", "\"min\": 0, \"min\": 90"),
+                "duplicate field",
+            ),
+            (format!("{CUSTOM_CONFIG} trailing"), "trailing characters"),
+            (
+                CUSTOM_CONFIG.replace("\"BORN_IN_HONG_KONG\": 0", "\"BORN_IN_HONG_KONG\": -0"),
+                "expected i32",
+            ),
+        ] {
+            let error = load_config(&input).err().unwrap();
+            assert!(error.contains(expected), "{error}");
         }
     }
 }

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "defaultAgeRange": {
+    "min": 11,
+    "max": 85
+  },
+  "birthplaceWeights": {
+    "BORN_IN_HONG_KONG": 4574834,
+    "BORN_IN_MAINLAND": 2144126,
+    "BORN_IN_MACAO": 51975,
+    "BORN_ELSEWHERE": 642135
+  }
+}

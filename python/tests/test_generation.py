@@ -1,5 +1,6 @@
 import unittest
 from datetime import date, timedelta
+from inspect import signature
 
 from hkid_utils import (
     ChineseNameEntry,
@@ -139,6 +140,19 @@ class GenerationTests(unittest.TestCase):
         self.assertIn(100, (constrained.age_on(before), constrained.age_on(after)))
         self.assertEqual(constrained.sex, Sex.FEMALE)
         self.assertIn(HkidSymbol.BORN_IN_MACAO, constrained.symbols)
+
+    def test_card_signature_defaults_can_be_passed_back(self):
+        reference = date(2024, 2, 29)
+        for generate, args in ((self.generator.card, ()), (self.generator.card_on, (reference,))):
+            with self.subTest(method=generate.__name__):
+                bound = signature(generate).bind(*args)
+                bound.apply_defaults()
+                card = generate(*bound.args, **bound.kwargs)
+                card.validate_as_of(reference if args else date.today())
+
+            for age_option in ("min_age", "max_age"):
+                with self.subTest(method=generate.__name__, option=age_option), self.assertRaises(TypeError):
+                    generate(*args, **{age_option: None})
 
     def test_invalid_card_options(self):
         reference = HkidCard.SMART_CARD_START_DATE

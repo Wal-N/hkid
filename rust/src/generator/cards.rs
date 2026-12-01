@@ -2,6 +2,7 @@ use std::{fmt, ops::RangeInclusive};
 
 use chrono::{Datelike, Days, Months, NaiveDate};
 
+use super::birthplace::CARD_GENERATION;
 use super::{GenerationError, HkidGenerator};
 use crate::card::completed_years;
 use crate::{
@@ -20,10 +21,7 @@ pub struct CardGenerationOptions {
 
 impl Default for CardGenerationOptions {
     fn default() -> Self {
-        Self {
-            ages: 11..=85,
-            birthplace: None,
-        }
+        CARD_GENERATION.default_options.clone()
     }
 }
 
@@ -46,7 +44,12 @@ impl fmt::Display for InvalidCardOptions {
 impl std::error::Error for InvalidCardOptions {}
 
 impl CardGenerationOptions {
-    /// Use an inclusive age range within 11 to 100. An absent birthplace uses census weights.
+    /// Returns the inclusive age range from the bundled card generation settings.
+    pub fn default_ages() -> RangeInclusive<i32> {
+        CARD_GENERATION.default_options.ages.clone()
+    }
+
+    /// Use an inclusive age range within 11 to 100. An absent birthplace uses the bundled weights.
     pub fn new(
         ages: RangeInclusive<i32>,
         birthplace: Option<HkidSymbol>,
@@ -76,8 +79,8 @@ impl HkidGenerator {
     }
 
     /// Generates a complete sample card as of a date on or after 26 November 2018.
-    /// Ages 11 through 85 are equally likely on that date. Birthplace is sampled
-    /// independently using the all-ages distribution from Hong Kong's 2021 Population Census.
+    /// Samples age uniformly and birthplace independently using the bundled card generation
+    /// settings, which ship with ages 11 through 85 and Hong Kong's 2021 census weights.
     /// The current registration may fall on the reference date itself.
     pub fn card_on(
         &mut self,
@@ -103,7 +106,7 @@ impl HkidGenerator {
         let birth = self.inclusive_date(earliest_birth, latest_birth);
         let birthplace = options
             .birthplace
-            .unwrap_or_else(|| self.census_birthplace());
+            .unwrap_or_else(|| CARD_GENERATION.sample_birthplace(&mut self.rng));
         self.card_for_birth(birth, reference, sex, birthplace)
     }
 

@@ -8,13 +8,16 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.Strictness;
 import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -47,11 +50,14 @@ public final class ResourceJson {
         }
 
         try (Reader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8)) {
-            JsonReader jsonReader = new JsonReader(reader);
+            JsonReader jsonReader = new UniqueKeysJsonReader(reader);
             jsonReader.setStrictness(Strictness.STRICT);
             JsonElement root = JsonParser.parseReader(jsonReader);
             if (!root.isJsonObject()) {
                 throw new IllegalStateException("JSON resource root must be an object: " + resourceName);
+            }
+            if (jsonReader.peek() != JsonToken.END_DOCUMENT) {
+                throw new IllegalStateException("Unexpected trailing data in JSON resource: " + resourceName);
             }
             return root.getAsJsonObject();
         } catch (IOException | JsonParseException e) {
@@ -180,7 +186,7 @@ public final class ResourceJson {
     }
 
     /**
-     * Reads a required integer field without accepting fractional or exponent notation.
+     * Reads a required integer field in canonical decimal notation.
      *
      * @param parent object containing the field
      * @param name field name
@@ -197,7 +203,7 @@ public final class ResourceJson {
 
         JsonPrimitive primitive = element.getAsJsonPrimitive();
         String value = primitive.getAsString();
-        if (!primitive.isNumber() || !value.matches("-?(0|[1-9]\\d*)")) {
+        if (!primitive.isNumber() || !value.matches("0|-?[1-9]\\d*")) {
             throw wrongType(name, context, "an integer");
         }
         try {
@@ -226,5 +232,34 @@ public final class ResourceJson {
     private static IllegalStateException wrongType(String name, String context, String expectedType) {
         return new IllegalStateException(
                 "Field " + name + " must be " + expectedType + " in " + context);
+    }
+
+    private static final class UniqueKeysJsonReader extends JsonReader {
+        private final Deque<Set<String>> objectKeys = new ArrayDeque<>();
+
+        private UniqueKeysJsonReader(Reader reader) {
+            super(reader);
+        }
+
+        @Override
+        public void beginObject() throws IOException {
+            super.beginObject();
+            objectKeys.addLast(new HashSet<>());
+        }
+
+        @Override
+        public void endObject() throws IOException {
+            super.endObject();
+            objectKeys.removeLast();
+        }
+
+        @Override
+        public String nextName() throws IOException {
+            String name = super.nextName();
+            if (!objectKeys.getLast().add(name)) {
+                throw new JsonParseException("Duplicate JSON field " + name + " at " + getPath());
+            }
+            return name;
+        }
     }
 }

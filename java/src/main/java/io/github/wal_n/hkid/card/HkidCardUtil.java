@@ -1,5 +1,7 @@
 package io.github.wal_n.hkid.card;
 
+import com.google.gson.JsonObject;
+import io.github.wal_n.hkid.internal.ResourceJson;
 import io.github.wal_n.hkid.name.GeneratedName;
 import io.github.wal_n.hkid.name.HkidNameUtil;
 import io.github.wal_n.hkid.number.DefinedPrefix;
@@ -9,6 +11,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -20,17 +23,10 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class HkidCardUtil {
     private static final int MIN_AGE = 11;
-    private static final int DEFAULT_MAX_AGE = 85;
     private static final int MAX_AGE = 100;
     private static final int RECENT_CARD_YEARS = 10;
     private static final int HONG_KONG_BIRTH_REGISTRATION_DAYS = 42;
     private static final LocalDate FIRST_HKID_ISSUE_DATE = LocalDate.of(1949, 1, 1);
-    private static final int CENSUS_2021_HONG_KONG_BORN = 4_574_834;
-    private static final int CENSUS_2021_MAINLAND_BORN = 2_144_126;
-    private static final int CENSUS_2021_MACAO_BORN = 51_975;
-    private static final int CENSUS_2021_ELSEWHERE_BORN = 17_761 + 624_374; // Taiwan and all other places
-    private static final int CENSUS_2021_POPULATION = CENSUS_2021_HONG_KONG_BORN + CENSUS_2021_MAINLAND_BORN
-            + CENSUS_2021_MACAO_BORN + CENSUS_2021_ELSEWHERE_BORN;
 
     private HkidCardUtil() {
         throw new AssertionError("HkidCardUtil cannot be instantiated");
@@ -352,8 +348,9 @@ public final class HkidCardUtil {
     }
 
     /**
-     * Generates a sample HKID card for a holder aged 11 through 85 inclusive
-     * as of today. Birthplace is sampled using the 2021 Hong Kong Population Census.
+     * Generates a sample HKID card as of today using the bundled generation settings.
+     * The default age range is 11 through 85 inclusive, and the bundled birthplace
+     * weights come from the 2021 Hong Kong Population Census.
      * The JVM's default time zone is read on every call.
      *
      * @return a randomly generated card valid as of the current system date
@@ -384,7 +381,8 @@ public final class HkidCardUtil {
      *         the first issuance of the current smart HKID
      */
     public static HkidCard generateRandomCard(LocalDate referenceDate) {
-        return generateRandomCardByBirthplaceDistribution(referenceDate, MIN_AGE, DEFAULT_MAX_AGE);
+        CardGenerationDefaults defaults = CardGenerationDefaults.INSTANCE;
+        return generateRandomCardByBirthplaceDistribution(referenceDate, defaults.minAge, defaults.maxAge);
     }
 
     /**
@@ -398,7 +396,8 @@ public final class HkidCardUtil {
      *         {@code referenceDate} precedes the first issuance of the current smart HKID
      */
     public static HkidCard generateRandomCard(LocalDate referenceDate, Sex sex) {
-        return generateRandomCard(referenceDate, sex, MIN_AGE, DEFAULT_MAX_AGE, sampleCensusBirthplace());
+        CardGenerationDefaults defaults = CardGenerationDefaults.INSTANCE;
+        return generateRandomCard(referenceDate, sex, defaults.minAge, defaults.maxAge, sampleCensusBirthplace());
     }
 
     /**
@@ -454,9 +453,9 @@ public final class HkidCardUtil {
     }
 
     /**
-     * Generates a complete card with a birthplace sampled from the 2021 Hong Kong
-     * Population Census. Each call uses the same all-ages weights, independently of
-     * the requested age range or reference date. Taiwan is included in elsewhere.
+     * Generates a complete card with a birthplace sampled from the bundled weights,
+     * which use all-ages counts from the 2021 Hong Kong Population Census. Sampling
+     * is independent of the requested age range or reference date. Taiwan is included in elsewhere.
      *
      * @param referenceDate date on which the holder's age is measured, on or after 2018-11-26
      * @param minAge minimum age in completed years, inclusive
@@ -472,23 +471,12 @@ public final class HkidCardUtil {
     }
 
     private static HkidSymbol sampleCensusBirthplace() {
-        return censusBirthplaceForTicket(ThreadLocalRandom.current().nextInt(CENSUS_2021_POPULATION));
+        CardGenerationDefaults defaults = CardGenerationDefaults.INSTANCE;
+        return defaults.birthplaceForTicket(ThreadLocalRandom.current().nextInt(defaults.totalWeight()));
     }
 
     static HkidSymbol censusBirthplaceForTicket(int ticket) {
-        if (ticket < 0 || ticket >= CENSUS_2021_POPULATION) {
-            throw new IllegalArgumentException("Ticket must be within the 2021 census population");
-        }
-        if (ticket < CENSUS_2021_HONG_KONG_BORN) {
-            return HkidSymbol.BORN_IN_HONG_KONG;
-        }
-        if (ticket < CENSUS_2021_HONG_KONG_BORN + CENSUS_2021_MAINLAND_BORN) {
-            return HkidSymbol.BORN_IN_MAINLAND;
-        }
-        if (ticket < CENSUS_2021_HONG_KONG_BORN + CENSUS_2021_MAINLAND_BORN + CENSUS_2021_MACAO_BORN) {
-            return HkidSymbol.BORN_IN_MACAO;
-        }
-        return HkidSymbol.BORN_ELSEWHERE;
+        return CardGenerationDefaults.INSTANCE.birthplaceForTicket(ticket);
     }
 
     private static HkidCard generateRandomCardInternal(
@@ -502,7 +490,7 @@ public final class HkidCardUtil {
                             + HkidCard.CURRENT_SMART_HKID_START_DATE);
         }
 
-        if (minAge < MIN_AGE || maxAge > MAX_AGE || minAge > maxAge) {
+        if (!isValidAgeRange(minAge, maxAge)) {
             throw new IllegalArgumentException("Age range must be between " + MIN_AGE + " and " + MAX_AGE
                     + " with minimum age no greater than maximum age");
         }
@@ -650,5 +638,86 @@ public final class HkidCardUtil {
 
     private static LocalDate laterDate(LocalDate first, LocalDate second) {
         return first.isAfter(second) ? first : second;
+    }
+
+    private static boolean isValidAgeRange(int minAge, int maxAge) {
+        return MIN_AGE <= minAge && minAge <= maxAge && maxAge <= MAX_AGE;
+    }
+
+    private static final class CardGenerationDefaults {
+        private static final String RESOURCE = "io/github/wal_n/hkid/data/card-generation.json";
+        private static final HkidSymbol[] BIRTHPLACES = {
+                HkidSymbol.BORN_IN_HONG_KONG,
+                HkidSymbol.BORN_IN_MAINLAND,
+                HkidSymbol.BORN_IN_MACAO,
+                HkidSymbol.BORN_ELSEWHERE
+        };
+        private static final CardGenerationDefaults INSTANCE = load();
+
+        private final int minAge;
+        private final int maxAge;
+        private final int[] birthplaceEnds;
+
+        private CardGenerationDefaults(int minAge, int maxAge, int[] birthplaceEnds) {
+            this.minAge = minAge;
+            this.maxAge = maxAge;
+            this.birthplaceEnds = birthplaceEnds;
+        }
+
+        private static CardGenerationDefaults load() {
+            JsonObject root = ResourceJson.readObject(RESOURCE);
+            String rootContext = "root of " + RESOURCE;
+            ResourceJson.requireExactKeys(root, rootContext, "schemaVersion", "defaultAgeRange", "birthplaceWeights");
+            int schemaVersion = ResourceJson.requireInteger(root, "schemaVersion", rootContext);
+            if (schemaVersion != 1) {
+                throw new IllegalStateException("Unsupported schemaVersion " + schemaVersion + " in " + RESOURCE);
+            }
+
+            String ageContext = "defaultAgeRange in " + RESOURCE;
+            JsonObject ages = ResourceJson.requireObject(root, "defaultAgeRange", rootContext);
+            ResourceJson.requireExactKeys(ages, ageContext, "min", "max");
+            int minAge = ResourceJson.requireInteger(ages, "min", ageContext);
+            int maxAge = ResourceJson.requireInteger(ages, "max", ageContext);
+            if (!isValidAgeRange(minAge, maxAge)) {
+                throw new IllegalStateException("Invalid " + ageContext + ", expected "
+                        + MIN_AGE + " <= min <= max <= " + MAX_AGE);
+            }
+
+            String weightsContext = "birthplaceWeights in " + RESOURCE;
+            JsonObject weights = ResourceJson.requireObject(root, "birthplaceWeights", rootContext);
+            String[] keys = Arrays.stream(BIRTHPLACES).map(HkidSymbol::name).toArray(String[]::new);
+            ResourceJson.requireExactKeys(weights, weightsContext, keys);
+            int[] birthplaceEnds = new int[BIRTHPLACES.length];
+            int totalWeight = 0;
+            for (int i = 0; i < keys.length; i++) {
+                int weight = ResourceJson.requireInteger(weights, keys[i], weightsContext);
+                if (weight < 0 || weight > Integer.MAX_VALUE - totalWeight) {
+                    throw new IllegalStateException("Invalid " + weightsContext
+                            + ", expected non-negative weights with a sum of at most " + Integer.MAX_VALUE);
+                }
+                totalWeight += weight;
+                birthplaceEnds[i] = totalWeight;
+            }
+            if (totalWeight == 0) {
+                throw new IllegalStateException("Invalid " + weightsContext + ", expected a positive sum");
+            }
+            return new CardGenerationDefaults(minAge, maxAge, birthplaceEnds);
+        }
+
+        private int totalWeight() {
+            return birthplaceEnds[birthplaceEnds.length - 1];
+        }
+
+        private HkidSymbol birthplaceForTicket(int ticket) {
+            if (ticket < 0 || ticket >= totalWeight()) {
+                throw new IllegalArgumentException("Ticket must be within the total birthplace weight");
+            }
+            for (int i = 0; i < birthplaceEnds.length; i++) {
+                if (ticket < birthplaceEnds[i]) {
+                    return BIRTHPLACES[i];
+                }
+            }
+            throw new AssertionError("No birthplace for ticket " + ticket);
+        }
     }
 }

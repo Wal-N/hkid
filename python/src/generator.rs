@@ -1,5 +1,6 @@
 use hkid_core::{GenerationError, HkidGenerator, NaiveDate, generator::CardGenerationOptions};
 use pyo3::prelude::*;
+use pyo3::types::PyEllipsis;
 
 use crate::card::{Card, SexInput};
 use crate::name::GeneratedName;
@@ -10,6 +11,21 @@ use crate::value_error;
 /// Generate sample numbers, names, dates and complete HKID cards.
 #[pyclass(name = "HkidGenerator", module = "hkid_utils")]
 pub(crate) struct Generator(HkidGenerator);
+
+#[derive(Default)]
+struct AgeBound(Option<i32>);
+
+impl<'py> FromPyObject<'_, 'py> for AgeBound {
+    type Error = PyErr;
+
+    fn extract(value: Borrowed<'_, 'py, PyAny>) -> PyResult<Self> {
+        // PyO3 displays nonliteral defaults as Ellipsis in the Python signature.
+        if value.is_instance_of::<PyEllipsis>() {
+            return Ok(Self::default());
+        }
+        value.extract().map(|age| Self(Some(age)))
+    }
+}
 
 #[pymethods]
 impl Generator {
@@ -69,29 +85,49 @@ impl Generator {
             .map_err(value_error)
     }
 
-    /// Generate a card valid today. Omit birthplace to use census weights.
-    #[pyo3(signature = (*, sex=None, min_age=11, max_age=85, birthplace=None))]
+    /// Generate a card valid today. Omitted age bounds and birthplace use the bundled defaults.
+    #[pyo3(signature = (
+        *,
+        sex=None,
+        min_age=AgeBound::default(),
+        max_age=AgeBound::default(),
+        birthplace=None,
+    ))]
     fn card(
         &mut self,
         py: Python<'_>,
         sex: Option<SexInput<'_>>,
-        min_age: i32,
-        max_age: i32,
+        min_age: AgeBound,
+        max_age: AgeBound,
         birthplace: Option<SymbolInput<'_>>,
     ) -> PyResult<Card> {
         self.card_on(crate::today(py)?, sex, min_age, max_age, birthplace)
     }
 
-    /// Generate a card valid on the supplied date. Age bounds are inclusive.
-    #[pyo3(signature = (reference_date, *, sex=None, min_age=11, max_age=85, birthplace=None))]
+    /// Generate a card valid on the supplied date. Age bounds are inclusive and default to the bundled settings.
+    #[pyo3(signature = (
+        reference_date,
+        *,
+        sex=None,
+        min_age=AgeBound::default(),
+        max_age=AgeBound::default(),
+        birthplace=None,
+    ))]
     fn card_on(
         &mut self,
         reference_date: NaiveDate,
         sex: Option<SexInput<'_>>,
-        min_age: i32,
-        max_age: i32,
+        min_age: AgeBound,
+        max_age: AgeBound,
         birthplace: Option<SymbolInput<'_>>,
     ) -> PyResult<Card> {
+        let (min_age, max_age) = match (min_age.0, max_age.0) {
+            (Some(min), Some(max)) => (min, max),
+            (min, max) => {
+                let (default_min, default_max) = CardGenerationOptions::default_ages().into_inner();
+                (min.unwrap_or(default_min), max.unwrap_or(default_max))
+            }
+        };
         let options = CardGenerationOptions::new(
             min_age..=max_age,
             birthplace.map(SymbolInput::into_symbol).transpose()?,
