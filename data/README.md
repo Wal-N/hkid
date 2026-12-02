@@ -11,9 +11,9 @@ of HKID Utilities.
   `sexAssociation` field is `MALE`, `FEMALE`, or `UNISEX`. Surname rows use
   `UNISEX` because surnames are shared.
 
-The prefix and symbol tables are non-authoritative and are best treated as
-internet folklore rather than verified documentation. Their contents may be
-incomplete, outdated, or wrong. You may edit either file and rebuild the library
+The prefix and symbol tables are non-authoritative reference data. The prefix
+table combines documented transitions with historical estimates. Sources for
+the date checks appear below. You may edit either file and rebuild the library
 with your own values.
 
 The structured documents carry a `schemaVersion`; their enum names, category
@@ -63,3 +63,42 @@ uncertain boundary to the whole month: a start uses the first day of that month,
 and an end uses the first day of the following month. Descriptions retain the
 source's original precision. This lets month-based lookups return every prefix
 that may apply without inventing an exact transition date.
+
+The optional `birthDateEndExclusive` is the first date of birth that warrants
+review for that exact prefix. When the field is absent, the check uses the
+period's `endExclusive`. An open or missing period without an explicit cutoff
+provides no upper bound. Births before the start of a series can be consistent
+with later registration. A birth-date cutoff applies only to the advisory
+check. Generation and first-registration lookups use `period`.
+
+When editing the table, supply an explicit cutoff as an ISO date string. For
+a finite period, the cutoff must be on or after `period.endExclusive` so that
+an allocation allowed by the generator can also pass the birth-date check.
+For an open-ended period, omit the cutoff. When `period` is null, a documented
+end of allocation can supply a cutoff for the birth-date check alone.
+
+- The district allocation scheme ended on 28 March 1983. The department names
+  `A`, `B`, `C`, `D`, `E`, `G`, `H`, `XA`, `XB` and `XC` as examples. The
+  birth-date check uses the changeover as a conservative upper bound for these
+  series. The earlier first-issue estimates for `A`, `B` and `E` are less certain.
+  Other two-letter series need individual evidence for a cutoff.
+  [Immigration Department reply on prefix allocation](https://accessinfo.hk/request/guan_yu_xiang_gang_shen_fen_zhen_2)
+- For `Z`, `Y`, `S` and `N`, the transitions refer to the date the birth was
+  registered. The same reply gives the start dates of the ordinary first-issue
+  series `K`, `P`, `R`, `M` and `F`. Where only the transition is documented,
+  the table uses the start of the successor series as the preceding cutoff.
+  [Immigration Department reply on prefix allocation](https://accessinfo.hk/request/guan_yu_xiang_gang_shen_fen_zhen_2)
+- The Immigration Department's report for 2011 records 30 July as the last
+  day of new `R` allocations and 1 August as the first day for `M`. The table
+  therefore leaves 31 July 2011 outside both allocation periods.
+  [Immigration Department Annual Report 2011](https://www.immd.gov.hk/publications/a_report_2011/en/ch3/index.html)
+- The `F` series closed on 27 July 2026, when the department reactivated `L`
+  after its earlier use before 23 June 2003.
+  [Immigration Department reply on the F-to-L transition](https://accessinfo.hk/request/guan_yu_xiang_gang_shen_fen_zhen)
+- The department withdrew `T` on 1 July 1997. The arrangement under which
+  children retained their `V` travel-document number for their future HKID
+  ended on 1 September 2003. Newly registered workers covered by the `W` scheme
+  began receiving `WX` on 2 January 2009. These transitions supply birth-date
+  cutoffs for `T`, `V` and the single-letter `W`.
+  [Immigration Department reply on special prefixes](https://accessinfo.hk/request/you_guan_xiang_gang_shen_fen_zhe_2)
+  · [W-to-WX announcement](https://www.info.gov.hk/gia/general/200812/31/P200812310153.htm)

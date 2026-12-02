@@ -231,11 +231,14 @@ strings as `expectEnglish` and `expectTraditionalChinese`.
   advisory and do not prevent accepting a card. Skip a check when its required
   fields or prefix metadata are absent. A card with no applicable checks has
   no suspicion reasons.
-- For Hong Kong birth-registration prefixes, a birth on or after the period's
-  exclusive end triggers `PREFIX_BIRTH_DATE_MISMATCH`; an explicit `X`, `W`, or
-  `O` birthplace triggers `PREFIX_BIRTH_PLACE_MISMATCH`. Birth before the period
-  starts is allowed because no maximum birth-registration delay is assumed.
-  Symbol `B` suppresses both birth checks.
+- Report `PREFIX_BIRTH_DATE_MISMATCH` when the full date of birth is on or
+  after the exact prefix's `birthDateEndExclusive`. If that field is absent,
+  use the finite end of its birth-registration or first-issue period. This
+  check needs only the number and birth date. A person may have been born
+  before the series began and received the number later.
+- For Hong Kong birth-registration prefixes, an explicit `X`, `W`, or `O`
+  birthplace triggers `PREFIX_BIRTH_PLACE_MISMATCH`. A card bearing the `B`
+  amendment symbol skips both birth-related checks.
 - `PREFIX_FIRST_REGISTRATION_MISMATCH` means the first-registration month does
   not overlap a known first-issue period. Ignore the current-card registration
   date for this check. Prefix `L` is exempt because its metadata omits historical

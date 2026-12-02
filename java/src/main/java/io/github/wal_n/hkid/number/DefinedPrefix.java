@@ -27,17 +27,17 @@ public enum DefinedPrefix {
     A,
     /** City-office issue sequence used from 1955 through 1960. */
     B,
-    /** New Territories office issue sequence used from 1960 through 1983. */
+    /** New Territories office series in use from 1960 under the district system replaced on 28 March 1983. */
     C,
-    /** Hong Kong Island office issue sequence used from 1960 through 1983. */
+    /** Hong Kong Island office series in use from 1960 under the district system replaced on 28 March 1983. */
     D,
     /** Kowloon office issue sequence used from 1955 through 1969. */
     E,
     /** First-issue sequence used from 24 February 2020 through 26 July 2026. */
     F,
-    /** Kowloon office issue sequence used from 1967 through 1983. */
+    /** Kowloon office series in use from 1967 under the district system replaced on 28 March 1983. */
     G,
-    /** Hong Kong Island office issue sequence used from 1979 through 1983. */
+    /** Hong Kong Island office series in use from 1979 under the district system replaced on 28 March 1983. */
     H,
     /** Consular-personnel sequence in use from 23 October 1991. */
     J,
@@ -51,7 +51,7 @@ public enum DefinedPrefix {
     N,
     /** First-issue sequence used from 1 August 1990 through 27 December 2000. */
     P,
-    /** First-issue sequence used from 28 December 2000 through 31 July 2011. */
+    /** First-issue sequence used from 28 December 2000 through 30 July 2011. */
     R,
     /** Hong Kong birth-registration sequence used from April 2005 through May 2019. */
     S,
@@ -59,7 +59,10 @@ public enum DefinedPrefix {
     T,
     /** Visa-purpose identity-document sequence for children under 11. */
     V,
-    /** Foreign-worker and domestic-helper first-issue sequence used through 1 January 2009. */
+    /**
+     * Imported-worker series from 10 November 1989, also used for domestic helpers
+     * from 13 December 1995 until the switch to WX on 2 January 2009.
+     */
     W,
     /** Hong Kong birth-registration sequence used from 1989 through March 2005. */
     Y,
@@ -126,6 +129,17 @@ public enum DefinedPrefix {
      */
     public Optional<LocalDate> getHongKongBirthRegistrationEndDateExclusive() {
         return Optional.ofNullable(metadata().hongKongBirthRegistrationEndDateExclusive);
+    }
+
+    /**
+     * Returns the earliest birth date flagged by this prefix's historical metadata.
+     * Uses the explicit birth-date cutoff when supplied, or the end of the known
+     * registration or first-issue period.
+     *
+     * @return the exclusive upper bound for birth dates, or empty when unavailable
+     */
+    public Optional<LocalDate> getBirthDateEndExclusive() {
+        return Optional.ofNullable(metadata().birthDateEndExclusive);
     }
 
     /**
@@ -294,10 +308,9 @@ public enum DefinedPrefix {
         return MetadataHolder.BY_PREFIX.get(this);
     }
 
-    private static Map<DefinedPrefix, PrefixMetadata> loadMetadata() {
+    static Map<DefinedPrefix, PrefixMetadata> loadMetadata(JsonObject root) {
         Map<DefinedPrefix, PrefixMetadata> metadataByPrefix =
                 new EnumMap<>(DefinedPrefix.class);
-        JsonObject root = ResourceJson.readObject(METADATA_RESOURCE);
         String rootContext = "root of " + METADATA_RESOURCE;
         ResourceJson.requireExactKeys(root, rootContext, "schemaVersion", "prefixes");
         int schemaVersion = ResourceJson.requireInteger(root, "schemaVersion", rootContext);
@@ -314,7 +327,11 @@ public enum DefinedPrefix {
                 throw new IllegalStateException(context + " must be an object");
             }
             JsonObject entry = element.getAsJsonObject();
-            ResourceJson.requireExactKeys(entry, context, "id", "descriptions", "period");
+            if (entry.has("birthDateEndExclusive")) {
+                ResourceJson.requireExactKeys(entry, context, "id", "descriptions", "period", "birthDateEndExclusive");
+            } else {
+                ResourceJson.requireExactKeys(entry, context, "id", "descriptions", "period");
+            }
 
             String id = ResourceJson.requireString(entry, "id", context);
             DefinedPrefix prefix;
@@ -343,22 +360,25 @@ public enum DefinedPrefix {
     }
 
     private static final class MetadataHolder {
-        private static final Map<DefinedPrefix, PrefixMetadata> BY_PREFIX = loadMetadata();
+        private static final Map<DefinedPrefix, PrefixMetadata> BY_PREFIX =
+                loadMetadata(ResourceJson.readObject(METADATA_RESOURCE));
     }
 
-    private static final class PrefixMetadata {
+    static final class PrefixMetadata {
         private final String description;
         private final String traditionalChineseDescription;
         private final LocalDate hongKongBirthRegistrationStartDate;
         private final LocalDate hongKongBirthRegistrationEndDateExclusive;
         private final LocalDate firstIssueStartDate;
         private final LocalDate firstIssueEndDateExclusive;
+        private final LocalDate birthDateEndExclusive;
 
         private PrefixMetadata(String description,
                                String traditionalChineseDescription,
                                DateBasis dateBasis,
                                LocalDate startDate,
-                               LocalDate endDateExclusive) {
+                               LocalDate endDateExclusive,
+                               LocalDate birthDateOverride) {
             if (description.isEmpty() || traditionalChineseDescription.isEmpty()) {
                 throw new IllegalStateException("Prefix descriptions cannot be empty");
             }
@@ -381,6 +401,7 @@ public enum DefinedPrefix {
             this.firstIssueStartDate = dateBasis == DateBasis.FIRST_ISSUE ? startDate : null;
             this.firstIssueEndDateExclusive = dateBasis == DateBasis.FIRST_ISSUE
                     ? endDateExclusive : null;
+            this.birthDateEndExclusive = birthDateOverride != null ? birthDateOverride : endDateExclusive;
         }
 
         private static PrefixMetadata from(JsonObject entry, String context) {
@@ -394,10 +415,13 @@ public enum DefinedPrefix {
             String traditionalChineseDescription =
                     ResourceJson.requireString(descriptions, "zh-Hant", descriptionsContext);
 
+            LocalDate birthDateOverride = entry.has("birthDateEndExclusive")
+                    ? parseDate(ResourceJson.requireString(entry, "birthDateEndExclusive", context),
+                            "birthDateEndExclusive", context) : null;
             JsonObject period = ResourceJson.requireNullableObject(entry, "period", context);
             if (period == null) {
                 return new PrefixMetadata(
-                        description, traditionalChineseDescription, null, null, null);
+                        description, traditionalChineseDescription, null, null, null, birthDateOverride);
             }
 
             String periodContext = "period in " + context;
@@ -421,12 +445,18 @@ public enum DefinedPrefix {
             LocalDate endDateExclusive = endDateValue == null
                     ? null
                     : parseDate(endDateValue, "endExclusive", periodContext);
+            if (birthDateOverride != null
+                    && (endDateExclusive == null || birthDateOverride.isBefore(endDateExclusive))) {
+                throw new IllegalStateException("birthDateEndExclusive in " + context
+                        + " requires a closed period ending on or before that cutoff");
+            }
             return new PrefixMetadata(
                     description,
                     traditionalChineseDescription,
                     dateBasis,
                     startDate,
-                    endDateExclusive);
+                    endDateExclusive,
+                    birthDateOverride);
         }
 
         private static LocalDate parseDate(String value, String fieldName, String context) {
