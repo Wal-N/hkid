@@ -53,6 +53,9 @@ assert number.without_parentheses == "A1234563"
 assert number.masked == "****456(*)"
 assert is_valid_check_digit("A123456", "3")
 
+# Birth dates on or after this cutoff trigger a prefix mismatch advisory.
+assert DefinedPrefix.lookup("A").birth_date_end_exclusive == date(1983, 3, 28)
+
 transition = date(2026, 7, 27)
 prefixes = DefinedPrefix.from_first_issue_month(2026, 7, earliest=transition)
 assert [prefix.id for prefix in prefixes] == ["L"]
@@ -60,9 +63,9 @@ assert [prefix.id for prefix in prefixes] == ["L"]
 
 `is_valid_ascii_without_whitespace(value)` restricts validation to ASCII with
 no spaces. A parsed number exposes its `prefix`, `numerals`, `check_digit` and
-`defined_prefix`. Use `DefinedPrefix.lookup("WX")` to look up descriptions
-and registration periods, or `from_birth_registration_date(date)` to find
-the prefix used on a particular date. Both lookups return `None` for no match.
+`defined_prefix`. Use `DefinedPrefix.lookup("A")` to look up descriptions,
+registration periods and birth-date cutoffs, or `from_birth_registration_date(date)`
+to find the prefix used on a particular date. Both lookups return `None` for no match.
 
 ## Names, symbols and cards
 

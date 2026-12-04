@@ -268,6 +268,25 @@ fn resolves_first_issue_prefixes_in_order() {
 }
 
 #[test]
+fn exposes_historical_birth_date_cutoffs() {
+    for (id, expected) in [
+        ("A", Some("1983-03-28")),
+        ("F", Some("2026-07-27")),
+        ("Y", Some("2005-04-01")),
+        ("W", Some("2009-01-02")),
+        ("XA", Some("1983-03-28")),
+        ("N", None),
+        ("L", None),
+        ("J", None),
+        ("XD", None),
+    ] {
+        let prefix = DefinedPrefix::lookup(id).unwrap();
+        let expected = expected.map(|date| fixture_date(id, date));
+        assert_eq!(prefix.birth_date_end_exclusive(), expected, "{id}");
+    }
+}
+
+#[test]
 fn requires_explicit_strings_or_nulls_for_validation_inputs() {
     let nulls = r#"{"id":"nullable","input":null,"checkDigit":null,"expectValid":false}"#;
     let Object(case): Object<CheckDigitCase> = serde_json::from_str(nulls).unwrap();

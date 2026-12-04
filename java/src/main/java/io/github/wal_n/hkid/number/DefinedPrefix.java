@@ -123,15 +123,6 @@ public enum DefinedPrefix {
     }
 
     /**
-     * Returns the exclusive end of the bundled Hong Kong birth-registration period.
-     *
-     * @return the exclusive end, or empty when the period is open-ended or unavailable
-     */
-    public Optional<LocalDate> getHongKongBirthRegistrationEndDateExclusive() {
-        return Optional.ofNullable(metadata().hongKongBirthRegistrationEndDateExclusive);
-    }
-
-    /**
      * Returns the earliest birth date flagged by this prefix's historical metadata.
      * Uses the explicit birth-date cutoff when supplied, or the end of the known
      * registration or first-issue period.

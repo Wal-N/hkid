@@ -64,8 +64,9 @@ impl DefinedPrefix {
         self.period(Basis::FirstIssue)
     }
 
-    /// The advisory-specific cutoff, or the finite registration period end.
-    pub(crate) fn birth_date_end_exclusive(&self) -> Option<NaiveDate> {
+    /// Exclusive upper bound on birth dates for advisory prefix checks.
+    /// Uses the explicit cutoff when present, or the finite registration period end.
+    pub fn birth_date_end_exclusive(&self) -> Option<NaiveDate> {
         self.0
             .birth_date_end_exclusive
             .or_else(|| self.0.period.as_ref()?.end_exclusive)

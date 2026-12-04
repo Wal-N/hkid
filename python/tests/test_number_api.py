@@ -126,6 +126,19 @@ class NumberAndPrefixTests(unittest.TestCase):
             (date(1980, 1, 1), date(1989, 1, 1)),
         )
         self.assertEqual(DefinedPrefix.lookup("L").first_issue_period, (date(2026, 7, 27), None))
+        for prefix_id, expected in (
+            ("A", date(1983, 3, 28)),
+            ("F", date(2026, 7, 27)),
+            ("Y", date(2005, 4, 1)),
+            ("W", date(2009, 1, 2)),
+            ("XA", date(1983, 3, 28)),
+            ("N", None),
+            ("L", None),
+            ("J", None),
+            ("XD", None),
+        ):
+            with self.subTest(prefix=prefix_id):
+                self.assertEqual(DefinedPrefix.lookup(prefix_id).birth_date_end_exclusive, expected)
         self.assertEqual(
             [p.id for p in DefinedPrefix.from_first_issue_month(2026, 7, earliest=date(2026, 7, 27))],
             ["L"],
