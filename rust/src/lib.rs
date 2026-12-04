@@ -15,7 +15,10 @@ mod text;
 pub use card::{CardError, HkidCard, HkidCardFields, Sex, YearMonth};
 pub use chrono::NaiveDate;
 pub use commercial_code::{ChineseCommercialCode, CommercialCodeError};
-pub use generator::{ChineseNameEntry, GeneratedName, GenerationError, HkidGenerator};
+pub use generator::{
+    CardGenerationOptions, ChineseNameEntry, GeneratedName, GenerationError, HkidGenerator,
+    InvalidCardOptions,
+};
 pub use holder::HkidSuspicion;
 pub use name::{ChineseName, EnglishName, NameError};
 pub use number::{HkidNumber, ParseNumberError, ParseNumberWithCheckDigitError};

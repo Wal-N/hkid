@@ -1,4 +1,4 @@
-use hkid_core::{GenerationError, HkidGenerator, NaiveDate, generator::CardGenerationOptions};
+use hkid_core::{CardGenerationOptions, GenerationError, HkidGenerator, NaiveDate};
 use pyo3::prelude::*;
 use pyo3::types::PyEllipsis;
 
@@ -124,7 +124,8 @@ impl Generator {
         let (min_age, max_age) = match (min_age.0, max_age.0) {
             (Some(min), Some(max)) => (min, max),
             (min, max) => {
-                let (default_min, default_max) = CardGenerationOptions::default_ages().into_inner();
+                let (default_min, default_max) =
+                    CardGenerationOptions::default().ages().into_inner();
                 (min.unwrap_or(default_min), max.unwrap_or(default_max))
             }
         };

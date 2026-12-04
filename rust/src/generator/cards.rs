@@ -13,7 +13,7 @@ use crate::{
 const FIRST_ISSUE_DATE: NaiveDate = NaiveDate::from_ymd_opt(1949, 1, 1).unwrap();
 
 /// Age and birthplace constraints for a randomly generated card.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CardGenerationOptions {
     ages: RangeInclusive<i32>,
     birthplace: Option<HkidSymbol>,
@@ -44,11 +44,6 @@ impl fmt::Display for InvalidCardOptions {
 impl std::error::Error for InvalidCardOptions {}
 
 impl CardGenerationOptions {
-    /// Returns the inclusive age range from the bundled card generation settings.
-    pub fn default_ages() -> RangeInclusive<i32> {
-        CARD_GENERATION.default_options.ages.clone()
-    }
-
     /// Use an inclusive age range within 11 to 100. An absent birthplace uses the bundled weights.
     pub fn new(
         ages: RangeInclusive<i32>,
@@ -61,6 +56,16 @@ impl CardGenerationOptions {
             return Err(InvalidCardOptions::Birthplace);
         }
         Ok(Self { ages, birthplace })
+    }
+
+    /// Inclusive age range in completed years on the reference date.
+    pub fn ages(&self) -> RangeInclusive<i32> {
+        self.ages.clone()
+    }
+
+    /// Fixed birthplace symbol, or `None` to sample using the bundled weights.
+    pub fn birthplace(&self) -> Option<HkidSymbol> {
+        self.birthplace
     }
 }
 
