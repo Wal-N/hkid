@@ -201,13 +201,23 @@ class HkidCardSuspicionTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"AA", "J", "T", "V", "W", "WX", "XA", "XB", "XC", "XD", "XE", "XG", "XH"})
-    void unknownOrUndatedPrefixesAreSkipped(String prefix) {
+    @ValueSource(strings = {"AA", "J", "L", "WX", "XD", "XE", "XG", "XH"})
+    void unknownPrefixesAndPrefixesWithNoUpperBoundAreSkipped(String prefix) {
         assertSuspicions(cardWithPrefix(prefix)
                 .dateOfBirth(LocalDate.of(2020, 1, 1))
                 .symbolCodes("O")
                 .firstRegistrationYearMonth(YearMonth.of(2024, 1))
                 .build());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"T", "V", "W", "XA", "XB", "XC"})
+    void birthDateCutoffDoesNotInventAFirstRegistrationPeriodOrBirthplace(String prefix) {
+        assertSuspicions(cardWithPrefix(prefix)
+                .dateOfBirth(LocalDate.of(2020, 1, 1))
+                .symbolCodes("O")
+                .firstRegistrationYearMonth(YearMonth.of(2024, 1))
+                .build(), HkidSuspicion.PREFIX_BIRTH_DATE_MISMATCH);
     }
 
     @ParameterizedTest

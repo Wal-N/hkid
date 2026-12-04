@@ -11,7 +11,8 @@
         "basis": "FIRST_ISSUE",
         "start": "1949-01-01",
         "endExclusive": "1963-01-01"
-      }
+      },
+      "birthDateEndExclusive": "1983-03-28"
     },
     {
       "id": "B",
@@ -23,30 +24,31 @@
         "basis": "FIRST_ISSUE",
         "start": "1955-01-01",
         "endExclusive": "1961-01-01"
-      }
+      },
+      "birthDateEndExclusive": "1983-03-28"
     },
     {
       "id": "C",
       "descriptions": {
-        "en": "New Territories office issue sequence used from 1960 through 1983",
-        "zh-Hant": "1960至1983年使用的新界辦事處簽發系列"
+        "en": "New Territories office sequence used from 1960 under the district system replaced on 28 March 1983",
+        "zh-Hant": "1960年起使用的新界辦事處簽發系列，屬1983年3月28日前的地區編配制度"
       },
       "period": {
         "basis": "FIRST_ISSUE",
         "start": "1960-01-01",
-        "endExclusive": "1984-01-01"
+        "endExclusive": "1983-03-28"
       }
     },
     {
       "id": "D",
       "descriptions": {
-        "en": "Hong Kong Island office issue sequence used from 1960 through 1983",
-        "zh-Hant": "1960至1983年使用的港島辦事處簽發系列"
+        "en": "Hong Kong Island office sequence used from 1960 under the district system replaced on 28 March 1983",
+        "zh-Hant": "1960年起使用的港島辦事處簽發系列，屬1983年3月28日前的地區編配制度"
       },
       "period": {
         "basis": "FIRST_ISSUE",
         "start": "1960-01-01",
-        "endExclusive": "1984-01-01"
+        "endExclusive": "1983-03-28"
       }
     },
     {
@@ -59,7 +61,8 @@
         "basis": "FIRST_ISSUE",
         "start": "1955-01-01",
         "endExclusive": "1970-01-01"
-      }
+      },
+      "birthDateEndExclusive": "1983-03-28"
     },
     {
       "id": "F",
@@ -76,25 +79,25 @@
     {
       "id": "G",
       "descriptions": {
-        "en": "Kowloon office issue sequence used from 1967 through 1983",
-        "zh-Hant": "1967至1983年使用的九龍辦事處簽發系列"
+        "en": "Kowloon office sequence used from 1967 under the district system replaced on 28 March 1983",
+        "zh-Hant": "1967年起使用的九龍辦事處簽發系列，屬1983年3月28日前的地區編配制度"
       },
       "period": {
         "basis": "FIRST_ISSUE",
         "start": "1967-01-01",
-        "endExclusive": "1984-01-01"
+        "endExclusive": "1983-03-28"
       }
     },
     {
       "id": "H",
       "descriptions": {
-        "en": "Hong Kong Island office issue sequence used from 1979 through 1983",
-        "zh-Hant": "1979至1983年使用的港島辦事處簽發系列"
+        "en": "Hong Kong Island office sequence used from 1979 under the district system replaced on 28 March 1983",
+        "zh-Hant": "1979年起使用的港島辦事處簽發系列，屬1983年3月28日前的地區編配制度"
       },
       "period": {
         "basis": "FIRST_ISSUE",
         "start": "1979-01-01",
-        "endExclusive": "1984-01-01"
+        "endExclusive": "1983-03-28"
       }
     },
     {
@@ -168,13 +171,13 @@
     {
       "id": "R",
       "descriptions": {
-        "en": "First-issue sequence used from 28 December 2000 through 31 July 2011",
-        "zh-Hant": "2000年12月28日至2011年7月31日使用的首次簽發系列"
+        "en": "First-issue sequence used from 28 December 2000 through 30 July 2011",
+        "zh-Hant": "2000年12月28日至2011年7月30日使用的首次簽發系列"
       },
       "period": {
         "basis": "FIRST_ISSUE",
         "start": "2000-12-28",
-        "endExclusive": "2011-08-01"
+        "endExclusive": "2011-07-31"
       }
     },
     {
@@ -195,7 +198,8 @@
         "en": "System-outage reserve sequence used from 1983 until its withdrawal on 1 July 1997",
         "zh-Hant": "1983年起供系統故障時使用、並於1997年7月1日停用的後備系列"
       },
-      "period": null
+      "period": null,
+      "birthDateEndExclusive": "1997-07-01"
     },
     {
       "id": "V",
@@ -203,15 +207,17 @@
         "en": "Visa-purpose identity-document sequence for children under 11, used from 28 March 1983 through 31 August 2003",
         "zh-Hant": "1983年3月28日至2003年8月31日使用的11歲以下兒童簽證身份書系列"
       },
-      "period": null
+      "period": null,
+      "birthDateEndExclusive": "2003-09-01"
     },
     {
       "id": "W",
       "descriptions": {
-        "en": "Foreign-worker and domestic-helper first-issue sequence used from 10 November 1989 through 1 January 2009",
-        "zh-Hant": "1989年11月10日至2009年1月1日使用的外籍勞工及家庭傭工首次簽發系列"
+        "en": "First used for imported workers on 10 November 1989 and for foreign domestic helpers on 13 December 1995, until the switch to WX on 2 January 2009",
+        "zh-Hant": "1989年11月10日起用於輸入勞工，1995年12月13日起亦用於外籍家庭傭工，2009年1月2日起轉用WX字頭"
       },
-      "period": null
+      "period": null,
+      "birthDateEndExclusive": "2009-01-02"
     },
     {
       "id": "Y",
@@ -251,7 +257,8 @@
         "en": "Legacy no-Chinese-name registration sequence used before 28 March 1983",
         "zh-Hant": "1983年3月28日前用於未有中文姓名登記人士的舊式系列"
       },
-      "period": null
+      "period": null,
+      "birthDateEndExclusive": "1983-03-28"
     },
     {
       "id": "XB",
@@ -259,7 +266,8 @@
         "en": "Legacy no-Chinese-name registration sequence used before 28 March 1983",
         "zh-Hant": "1983年3月28日前用於未有中文姓名登記人士的舊式系列"
       },
-      "period": null
+      "period": null,
+      "birthDateEndExclusive": "1983-03-28"
     },
     {
       "id": "XC",
@@ -267,7 +275,8 @@
         "en": "Legacy no-Chinese-name registration sequence used before 28 March 1983",
         "zh-Hant": "1983年3月28日前用於未有中文姓名登記人士的舊式系列"
       },
-      "period": null
+      "period": null,
+      "birthDateEndExclusive": "1983-03-28"
     },
     {
       "id": "XD",

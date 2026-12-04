@@ -64,6 +64,14 @@ impl DefinedPrefix {
         self.period(Basis::FirstIssue)
     }
 
+    /// The advisory-specific cutoff, or the finite registration period end.
+    pub(crate) fn birth_date_end_exclusive(&self) -> Option<NaiveDate> {
+        self.0
+            .birth_date_end_exclusive
+            .or_else(|| self.0.period.as_ref()?.end_exclusive)
+            .map(|end| end.0)
+    }
+
     fn period(&self, basis: Basis) -> Option<(NaiveDate, Option<NaiveDate>)> {
         let period = self
             .0
@@ -168,6 +176,13 @@ struct Entry {
     // The key is required even when its value is null.
     #[serde(deserialize_with = "Option::deserialize")]
     period: Option<Object<Period>>,
+    // Older tables can omit this key, but a supplied override must be a date.
+    #[serde(
+        default,
+        rename = "birthDateEndExclusive",
+        deserialize_with = "ReferenceDate::deserialize_present"
+    )]
+    birth_date_end_exclusive: Option<ReferenceDate>,
 }
 
 #[derive(Debug, PartialEq, Eq, Deserialize)]
@@ -210,6 +225,14 @@ impl TryFrom<String> for Basis {
 #[serde(try_from = "String")]
 struct ReferenceDate(NaiveDate);
 
+impl ReferenceDate {
+    fn deserialize_present<'de, D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Option<Self>, D::Error> {
+        Self::deserialize(deserializer).map(Some)
+    }
+}
+
 impl TryFrom<String> for ReferenceDate {
     type Error = String;
 
@@ -246,6 +269,13 @@ fn load_prefixes(input: &str) -> Result<Vec<DefinedPrefix>, String> {
             && period.end_exclusive.is_some_and(|end| end <= period.start)
         {
             return Err(format!("endExclusive must follow start for prefix {id}"));
+        }
+        if let (Some(period), Some(cutoff)) = (&entry.period, entry.birth_date_end_exclusive)
+            && period.end_exclusive.is_none_or(|end| cutoff < end)
+        {
+            return Err(format!(
+                "birthDateEndExclusive requires a finite period end at or before the cutoff for prefix {id}"
+            ));
         }
         if let Some(previous) = by_id.insert(entry.id.clone(), DefinedPrefix(entry)) {
             return Err(format!("duplicate prefix {}", previous.id()));
@@ -328,6 +358,46 @@ mod tests {
     }
 
     #[test]
+    fn birth_date_bounds_override_finite_periods_and_work_without_a_period() {
+        let mut data: Value = serde_json::from_str(PREFIX_DATA).unwrap();
+        let entries = data["prefixes"].as_array_mut().unwrap();
+        for entry in entries {
+            entry
+                .as_object_mut()
+                .unwrap()
+                .remove("birthDateEndExclusive");
+            match entry["id"].as_str().unwrap() {
+                "A" => {
+                    entry["birthDateEndExclusive"] = json!("1983-03-28");
+                }
+                "S" => {
+                    entry["birthDateEndExclusive"] = json!("2019-06-01");
+                }
+                "W" => {
+                    entry["birthDateEndExclusive"] = json!("2009-01-02");
+                }
+                _ => {}
+            }
+        }
+        let prefixes = load_prefixes(&data.to_string()).unwrap();
+        let prefix = |id| prefixes.iter().find(|prefix| prefix.id() == id).unwrap();
+        let date = |value: &str| Some(value.parse().unwrap());
+
+        assert_eq!(prefix("A").birth_date_end_exclusive(), date("1983-03-28"));
+        assert_eq!(
+            prefix("A").first_issue_period().unwrap().1,
+            date("1963-01-01")
+        );
+        assert_eq!(prefix("F").birth_date_end_exclusive(), date("2026-07-27"));
+        assert_eq!(prefix("Y").birth_date_end_exclusive(), date("2005-04-01"));
+        assert_eq!(prefix("S").birth_date_end_exclusive(), date("2019-06-01"));
+        assert_eq!(prefix("W").birth_date_end_exclusive(), date("2009-01-02"));
+        assert_eq!(prefix("W").first_issue_period(), None);
+        assert_eq!(prefix("N").birth_date_end_exclusive(), None);
+        assert_eq!(prefix("J").birth_date_end_exclusive(), None);
+    }
+
+    #[test]
     fn rejects_invalid_schema_fields_keys_and_periods() {
         let original: Value = serde_json::from_str(PREFIX_DATA).unwrap();
         let index = original["prefixes"]
@@ -383,5 +453,20 @@ mod tests {
         ] {
             assert_rejected(&|data| data["prefixes"][index]["period"][key] = value.clone());
         }
+        for value in [
+            Value::Null,
+            json!(20200224),
+            json!("2020-2-24"),
+            json!("2020-02-31"),
+            json!("2026-07-26"),
+        ] {
+            assert_rejected(&|data| {
+                data["prefixes"][index]["birthDateEndExclusive"] = value.clone();
+            });
+        }
+        assert_rejected(&|data| {
+            data["prefixes"][index]["period"]["endExclusive"] = Value::Null;
+            data["prefixes"][index]["birthDateEndExclusive"] = json!("2026-07-27");
+        });
     }
 }

@@ -1143,6 +1143,11 @@
       ]
     },
     {
+      "id": "district-prefixes-end-before-april-1983",
+      "month": "1983-04",
+      "expectPrefixes": ["K"]
+    },
+    {
       "id": "k-upper-boundary-month",
       "month": "1990-07",
       "expectPrefixes": [
@@ -1162,6 +1167,16 @@
       "expectPrefixes": [
         "R"
       ]
+    },
+    {
+      "id": "r-last-month-still-overlaps-july",
+      "month": "2011-07",
+      "expectPrefixes": ["R"]
+    },
+    {
+      "id": "m-starts-in-august",
+      "month": "2011-08",
+      "expectPrefixes": ["M"]
     },
     {
       "id": "m-to-f-transition-month-overlaps-both",

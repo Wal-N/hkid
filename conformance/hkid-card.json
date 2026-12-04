@@ -107,6 +107,266 @@
   ],
   "suspicionCases": [
     {
+      "id": "a-birth-day-before-cutoff",
+      "input": {"hkidNumber": "A123456", "dateOfBirth": "1983-03-27"},
+      "expectReasons": []
+    },
+    {
+      "id": "a-birth-on-cutoff",
+      "input": {"hkidNumber": "A123456", "dateOfBirth": "1983-03-28"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "b-birth-day-before-cutoff",
+      "input": {"hkidNumber": "B123456", "dateOfBirth": "1983-03-27"},
+      "expectReasons": []
+    },
+    {
+      "id": "b-birth-on-cutoff",
+      "input": {"hkidNumber": "B123456", "dateOfBirth": "1983-03-28"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "c-birth-day-before-cutoff",
+      "input": {"hkidNumber": "C123456", "dateOfBirth": "1983-03-27"},
+      "expectReasons": []
+    },
+    {
+      "id": "c-birth-on-cutoff",
+      "input": {"hkidNumber": "C123456", "dateOfBirth": "1983-03-28"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "d-birth-day-before-cutoff",
+      "input": {"hkidNumber": "D123456", "dateOfBirth": "1983-03-27"},
+      "expectReasons": []
+    },
+    {
+      "id": "d-birth-on-cutoff",
+      "input": {"hkidNumber": "D123456", "dateOfBirth": "1983-03-28"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "e-birth-day-before-cutoff",
+      "input": {"hkidNumber": "E123456", "dateOfBirth": "1983-03-27"},
+      "expectReasons": []
+    },
+    {
+      "id": "e-birth-on-cutoff",
+      "input": {"hkidNumber": "E123456", "dateOfBirth": "1983-03-28"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "g-birth-day-before-cutoff",
+      "input": {"hkidNumber": "G123456", "dateOfBirth": "1983-03-27"},
+      "expectReasons": []
+    },
+    {
+      "id": "g-birth-on-cutoff",
+      "input": {"hkidNumber": "G123456", "dateOfBirth": "1983-03-28"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "h-birth-day-before-cutoff",
+      "input": {"hkidNumber": "H123456", "dateOfBirth": "1983-03-27"},
+      "expectReasons": []
+    },
+    {
+      "id": "h-birth-on-cutoff",
+      "input": {"hkidNumber": "H123456", "dateOfBirth": "1983-03-28"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "xa-birth-day-before-cutoff",
+      "input": {"hkidNumber": "XA123456", "dateOfBirth": "1983-03-27"},
+      "expectReasons": []
+    },
+    {
+      "id": "xa-birth-on-cutoff",
+      "input": {"hkidNumber": "XA123456", "dateOfBirth": "1983-03-28"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "xb-birth-day-before-cutoff",
+      "input": {"hkidNumber": "XB123456", "dateOfBirth": "1983-03-27"},
+      "expectReasons": []
+    },
+    {
+      "id": "xb-birth-on-cutoff",
+      "input": {"hkidNumber": "XB123456", "dateOfBirth": "1983-03-28"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "xc-birth-day-before-cutoff",
+      "input": {"hkidNumber": "XC123456", "dateOfBirth": "1983-03-27"},
+      "expectReasons": []
+    },
+    {
+      "id": "xc-birth-on-cutoff",
+      "input": {"hkidNumber": "XC123456", "dateOfBirth": "1983-03-28"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "k-birth-day-before-cutoff",
+      "input": {"hkidNumber": "K123456", "dateOfBirth": "1990-07-31"},
+      "expectReasons": []
+    },
+    {
+      "id": "k-birth-on-cutoff",
+      "input": {"hkidNumber": "K123456", "dateOfBirth": "1990-08-01"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "p-birth-day-before-cutoff",
+      "input": {"hkidNumber": "P123456", "dateOfBirth": "2000-12-27"},
+      "expectReasons": []
+    },
+    {
+      "id": "p-birth-on-cutoff",
+      "input": {"hkidNumber": "P123456", "dateOfBirth": "2000-12-28"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "r-birth-day-before-cutoff",
+      "input": {"hkidNumber": "R123456", "dateOfBirth": "2011-07-30"},
+      "expectReasons": []
+    },
+    {
+      "id": "r-birth-on-cutoff",
+      "input": {"hkidNumber": "R123456", "dateOfBirth": "2011-07-31"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "m-birth-day-before-cutoff",
+      "input": {"hkidNumber": "M123456", "dateOfBirth": "2020-02-23"},
+      "expectReasons": []
+    },
+    {
+      "id": "m-birth-on-cutoff",
+      "input": {"hkidNumber": "M123456", "dateOfBirth": "2020-02-24"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "f-birth-day-before-cutoff",
+      "input": {"hkidNumber": "F123456", "dateOfBirth": "2026-07-26"},
+      "expectReasons": []
+    },
+    {
+      "id": "f-birth-on-cutoff",
+      "input": {"hkidNumber": "F123456", "dateOfBirth": "2026-07-27"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "t-birth-day-before-cutoff",
+      "input": {"hkidNumber": "T123456", "dateOfBirth": "1997-06-30"},
+      "expectReasons": []
+    },
+    {
+      "id": "t-birth-on-cutoff",
+      "input": {"hkidNumber": "T123456", "dateOfBirth": "1997-07-01"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "v-birth-day-before-cutoff",
+      "input": {"hkidNumber": "V123456", "dateOfBirth": "2003-08-31"},
+      "expectReasons": []
+    },
+    {
+      "id": "v-birth-on-cutoff",
+      "input": {"hkidNumber": "V123456", "dateOfBirth": "2003-09-01"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "w-birth-day-before-cutoff",
+      "input": {"hkidNumber": "W123456", "dateOfBirth": "2009-01-01"},
+      "expectReasons": []
+    },
+    {
+      "id": "w-birth-on-cutoff",
+      "input": {"hkidNumber": "W123456", "dateOfBirth": "2009-01-02"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "z-birth-day-before-cutoff",
+      "input": {"hkidNumber": "Z123456", "dateOfBirth": "1988-12-31"},
+      "expectReasons": []
+    },
+    {
+      "id": "z-birth-on-cutoff",
+      "input": {"hkidNumber": "Z123456", "dateOfBirth": "1989-01-01"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "s-birth-day-before-cutoff",
+      "input": {"hkidNumber": "S123456", "dateOfBirth": "2019-05-31"},
+      "expectReasons": []
+    },
+    {
+      "id": "s-birth-on-cutoff",
+      "input": {"hkidNumber": "S123456", "dateOfBirth": "2019-06-01"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "young-holder-with-old-prefix-and-no-registration-fields",
+      "input": {"hkidNumber": "A123456", "dateOfBirth": "2005-01-15"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "late-birth-and-first-registration-report-both-reasons",
+      "input": {"hkidNumber": "M123456", "dateOfBirth": "2020-03-01", "firstRegistrationYearMonth": "2024-01"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH", "PREFIX_FIRST_REGISTRATION_MISMATCH"]
+    },
+    {
+      "id": "birth-amendment-suppresses-only-date-not-registration",
+      "input": {"hkidNumber": "M123456", "dateOfBirth": "2020-03-01", "symbols": "B", "firstRegistrationYearMonth": "2024-01"},
+      "expectReasons": ["PREFIX_FIRST_REGISTRATION_MISMATCH"]
+    },
+    {
+      "id": "late-birth-inside-last-partial-first-issue-month",
+      "input": {"hkidNumber": "M123456", "dateOfBirth": "2020-02-24", "firstRegistrationYearMonth": "2020-02"},
+      "expectReasons": ["PREFIX_BIRTH_DATE_MISMATCH"]
+    },
+    {
+      "id": "birth-before-first-issue-series-start",
+      "input": {"hkidNumber": "M123456", "dateOfBirth": "1970-01-01"},
+      "expectReasons": []
+    },
+    {
+      "id": "l-birth-during-historical-reserve-gap",
+      "input": {"hkidNumber": "L123456", "dateOfBirth": "2010-03-01", "firstRegistrationYearMonth": "2026-08"},
+      "expectReasons": []
+    },
+    {
+      "id": "j-without-known-final-allocation-date",
+      "input": {"hkidNumber": "J123456", "dateOfBirth": "2015-01-15"},
+      "expectReasons": []
+    },
+    {
+      "id": "wx-without-known-final-allocation-date",
+      "input": {"hkidNumber": "WX123456", "dateOfBirth": "2015-01-15"},
+      "expectReasons": []
+    },
+    {
+      "id": "xd-without-known-final-allocation-date",
+      "input": {"hkidNumber": "XD123456", "dateOfBirth": "2015-01-15"},
+      "expectReasons": []
+    },
+    {
+      "id": "xe-without-known-final-allocation-date",
+      "input": {"hkidNumber": "XE123456", "dateOfBirth": "2015-01-15"},
+      "expectReasons": []
+    },
+    {
+      "id": "xg-without-known-final-allocation-date",
+      "input": {"hkidNumber": "XG123456", "dateOfBirth": "2015-01-15"},
+      "expectReasons": []
+    },
+    {
+      "id": "xh-without-known-final-allocation-date",
+      "input": {"hkidNumber": "XH123456", "dateOfBirth": "2015-01-15"},
+      "expectReasons": []
+    },
+    {
       "id": "empty-card-has-no-suspicions",
       "input": {},
       "expectReasons": []

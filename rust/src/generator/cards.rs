@@ -127,14 +127,17 @@ impl HkidGenerator {
             .max(HkidCard::SMART_CARD_START_DATE)
             .max(eligible_from);
         let registration = self.inclusive_date(earliest_registration, reference);
-        let first = self.first_eligible_day_in_random_month(
-            eleventh_birthday.max(FIRST_ISSUE_DATE),
-            registration,
-        );
+        let earliest_first = eleventh_birthday.max(FIRST_ISSUE_DATE);
+        let preferred_first = self.first_eligible_day_in_random_month(earliest_first, registration);
         // A Hong Kong birth registration can be recorded up to 42 days after birth.
         let hk_birth_registration = (birthplace == HkidSymbol::BornInHongKong)
             .then(|| birth + Days::new(self.rng.u64(0..=42)));
-        let number = self.card_number(hk_birth_registration, first, registration)?;
+        let (number, first) = self.number_and_first_registration(
+            hk_birth_registration,
+            earliest_first,
+            preferred_first,
+            registration,
+        )?;
         let sex = sex.unwrap_or_else(|| {
             if self.rng.bool() {
                 Sex::Male
@@ -173,24 +176,35 @@ impl HkidGenerator {
         (first.with_day(1).unwrap() + Months::new(offset)).max(first)
     }
 
-    fn card_number(
+    fn number_and_first_registration(
         &mut self,
         hk_birth_registration: Option<NaiveDate>,
-        first_eligible_day: NaiveDate,
+        earliest_first: NaiveDate,
+        preferred_first: NaiveDate,
         registration: NaiveDate,
-    ) -> Result<HkidNumber, GenerationError> {
-        let prefix = if let Some(prefix) =
+    ) -> Result<(HkidNumber, NaiveDate), GenerationError> {
+        if let Some(prefix) =
             hk_birth_registration.and_then(DefinedPrefix::from_birth_registration_date)
         {
-            prefix
-        } else {
-            let candidates =
-                DefinedPrefix::first_issue_prefixes_from(first_eligible_day, Some(registration));
-            self.rng
-                .choice(candidates)
-                .ok_or(GenerationError::NoCompatiblePrefix)?
-        };
-        Ok(self.number_for_prefix(prefix.id()))
+            return Ok((self.number_for_prefix(prefix.id()), preferred_first));
+        }
+        let mut first = preferred_first;
+        loop {
+            let candidates = DefinedPrefix::first_issue_prefixes_from(first, Some(registration));
+            if let Some(prefix) = self.rng.choice(candidates) {
+                return Ok((self.number_for_prefix(prefix.id()), first));
+            }
+            // Try the remaining months once if the preferred month has no eligible prefix.
+            first = first
+                .with_day(1)
+                .unwrap()
+                .checked_add_months(Months::new(1))
+                .filter(|next| *next <= registration)
+                .unwrap_or(earliest_first);
+            if first == preferred_first {
+                return Err(GenerationError::NoCompatiblePrefix);
+            }
+        }
     }
 }
 
@@ -333,20 +347,43 @@ mod tests {
         for (birth_registration, expected) in [(date(1988, 12, 31), "Z"), (date(1989, 1, 1), "Y")] {
             assert_eq!(
                 generator
-                    .card_number(Some(birth_registration), july, date(2026, 7, 27))
+                    .number_and_first_registration(
+                        Some(birth_registration),
+                        july,
+                        july,
+                        date(2026, 7, 27),
+                    )
                     .unwrap()
+                    .0
                     .prefix(),
                 expected
             );
         }
         let older_birth_registration = Some(date(1950, 1, 1));
         let before = generator
-            .card_number(older_birth_registration, july, date(2026, 7, 26))
+            .number_and_first_registration(older_birth_registration, july, july, date(2026, 7, 26))
             .unwrap();
-        assert_eq!(before.prefix(), "F");
+        assert_eq!(before.0.prefix(), "F");
         let on_transition = generator
-            .card_number(older_birth_registration, july, date(2026, 7, 27))
+            .number_and_first_registration(older_birth_registration, july, july, date(2026, 7, 27))
             .unwrap();
-        assert!(matches!(on_transition.prefix(), "F" | "L"));
+        assert!(matches!(on_transition.0.prefix(), "F" | "L"));
+    }
+
+    #[test]
+    fn first_registration_moves_past_a_gap_between_issue_periods() {
+        let mut generator = HkidGenerator::new();
+        let earliest = anniversary(date(2000, 7, 31), 11);
+        let registration = date(2011, 8, 1);
+        let (number, first) = generator
+            .number_and_first_registration(None, earliest, earliest, registration)
+            .unwrap();
+
+        assert_eq!(number.prefix(), "M");
+        assert_eq!(first, registration);
+        assert_eq!(
+            generator.number_and_first_registration(None, earliest, earliest, earliest),
+            Err(GenerationError::NoCompatiblePrefix)
+        );
     }
 }

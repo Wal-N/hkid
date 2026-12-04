@@ -10,7 +10,7 @@ use crate::{HkidNumber, HkidSymbol, HkidSymbolCategory, HkidSymbols};
 /// A potentially inconsistent combination of supplied fields, in reporting order.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum HkidSuspicion {
-    /// The birth date is on or after the end of the prefix's birth-registration period.
+    /// The birth date is on or after the recorded cutoff for assigning the prefix.
     PrefixBirthDateMismatch,
     /// A Hong Kong birth-registration prefix accompanies a reported birthplace outside Hong Kong.
     PrefixBirthPlaceMismatch,
@@ -31,6 +31,8 @@ impl HkidSuspicion {
 
 impl HkidCard {
     /// Checks the supplied dates and reported birthplace against the available prefix metadata.
+    /// A birth on or after the recorded cutoff for assigning a prefix is advisory.
+    /// The birth-details amendment symbol suppresses checks based on birth date and birthplace.
     /// Each applicable reason appears once, in declaration order.
     pub fn find_suspicions(&self) -> Vec<HkidSuspicion> {
         let fields = self.fields();
@@ -42,18 +44,18 @@ impl HkidCard {
             return Vec::new();
         };
         let mut reasons = Vec::new();
-        if let Some((_, end)) = prefix.birth_registration_period()
-            && !fields.symbols.contains(HkidSymbol::BirthDetailsChanged)
-        {
-            if let (Some(birth), Some(end)) = (fields.date_of_birth, end)
+        if !fields.symbols.contains(HkidSymbol::BirthDetailsChanged) {
+            if let (Some(birth), Some(end)) =
+                (fields.date_of_birth, prefix.birth_date_end_exclusive())
                 && birth >= end
             {
                 reasons.push(HkidSuspicion::PrefixBirthDateMismatch);
             }
-            if fields
-                .symbols
-                .by_category(HkidSymbolCategory::ReportedPlaceOfBirth)
-                .any(|place| place != HkidSymbol::BornInHongKong)
+            if prefix.birth_registration_period().is_some()
+                && fields
+                    .symbols
+                    .by_category(HkidSymbolCategory::ReportedPlaceOfBirth)
+                    .any(|place| place != HkidSymbol::BornInHongKong)
             {
                 reasons.push(HkidSuspicion::PrefixBirthPlaceMismatch);
             }

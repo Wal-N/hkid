@@ -252,6 +252,9 @@ require ASCII input and do not trim or normalize character width.
 Building a card checks date order and age-specific symbols.
 Call `validateAsOf(referenceDate)` to reject future-dated fields.
 `findSuspicions()` lists inconsistencies between the available fields.
+For example, an `A` number paired with a 2005 birth date reports
+`PREFIX_BIRTH_DATE_MISMATCH` even when the first-registration month is absent.
+See the [prefix cutoffs and sources](data/README.md#prefix-date-periods).
 
 ### Generated data
 

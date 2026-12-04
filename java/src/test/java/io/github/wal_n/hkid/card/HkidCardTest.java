@@ -283,12 +283,34 @@ class HkidCardTest {
         YearMonth firstIssue = YearMonth.of(2026, 7);
         LocalDate july26 = firstIssue.atDay(26);
         LocalDate july27 = firstIssue.atDay(27);
-        assertArrayEquals(new DefinedPrefix[]{DefinedPrefix.F}, HkidCardUtil.compatiblePrefixesFor(
-                null, firstIssue, july26, july26));
-        assertArrayEquals(new DefinedPrefix[]{DefinedPrefix.F, DefinedPrefix.L}, HkidCardUtil.compatiblePrefixesFor(
-                null, firstIssue, july26, july27));
-        assertArrayEquals(new DefinedPrefix[]{DefinedPrefix.L}, HkidCardUtil.compatiblePrefixesFor(
-                null, firstIssue, july27, july27));
+        assertArrayEquals(new DefinedPrefix[]{DefinedPrefix.F}, HkidCardUtil.selectFirstRegistration(
+                null, firstIssue, july26, july26).prefixes);
+        assertArrayEquals(new DefinedPrefix[]{DefinedPrefix.F, DefinedPrefix.L}, HkidCardUtil.selectFirstRegistration(
+                null, firstIssue, july26, july27).prefixes);
+        assertArrayEquals(new DefinedPrefix[]{DefinedPrefix.L}, HkidCardUtil.selectFirstRegistration(
+                null, firstIssue, july27, july27).prefixes);
+    }
+
+    @Test
+    void choosesAnotherMonthWhenTheEleventhBirthdayFallsInTheJuly2011Gap() {
+        LocalDate firstEligibleDay = LocalDate.of(2011, 7, 31);
+        YearMonth sampledMonth = YearMonth.from(firstEligibleDay);
+        HkidCardUtil.FirstRegistration selection = HkidCardUtil.selectFirstRegistration(
+                null, sampledMonth, firstEligibleDay, LocalDate.of(2011, 8, 1));
+
+        assertEquals(YearMonth.of(2011, 8), selection.month);
+        assertArrayEquals(new DefinedPrefix[]{DefinedPrefix.M}, selection.prefixes);
+        assertThrows(IllegalStateException.class, () -> HkidCardUtil.selectFirstRegistration(
+                null, sampledMonth, firstEligibleDay, firstEligibleDay));
+    }
+
+    @Test
+    void firstIssueCandidatesChangeFromDistrictOfficesToKOnMarch28() {
+        YearMonth march = YearMonth.of(1983, 3);
+        assertArrayEquals(new DefinedPrefix[]{DefinedPrefix.C, DefinedPrefix.D, DefinedPrefix.G, DefinedPrefix.H},
+                HkidCardUtil.selectFirstRegistration(null, march, march.atDay(27), march.atDay(27)).prefixes);
+        assertArrayEquals(new DefinedPrefix[]{DefinedPrefix.K},
+                HkidCardUtil.selectFirstRegistration(null, march, march.atDay(28), march.atDay(28)).prefixes);
     }
 
     @ParameterizedTest
@@ -307,12 +329,28 @@ class HkidCardTest {
     void generatedBirthPrefixUsesBirthRegistrationDate() {
         YearMonth firstIssue = YearMonth.of(2004, 11);
         LocalDate registration = LocalDate.of(2026, 7, 21);
-        assertArrayEquals(new DefinedPrefix[]{DefinedPrefix.Z}, HkidCardUtil.compatiblePrefixesFor(
-                LocalDate.of(1988, 12, 31), firstIssue, firstIssue.atDay(1), registration));
-        assertArrayEquals(new DefinedPrefix[]{DefinedPrefix.Y}, HkidCardUtil.compatiblePrefixesFor(
-                LocalDate.of(1989, 1, 1), firstIssue, firstIssue.atDay(1), registration));
-        assertArrayEquals(new DefinedPrefix[]{DefinedPrefix.R}, HkidCardUtil.compatiblePrefixesFor(
-                null, firstIssue, firstIssue.atDay(1), registration));
+        assertArrayEquals(new DefinedPrefix[]{DefinedPrefix.Z}, HkidCardUtil.selectFirstRegistration(
+                LocalDate.of(1988, 12, 31), firstIssue, firstIssue.atDay(1), registration).prefixes);
+        assertArrayEquals(new DefinedPrefix[]{DefinedPrefix.Y}, HkidCardUtil.selectFirstRegistration(
+                LocalDate.of(1989, 1, 1), firstIssue, firstIssue.atDay(1), registration).prefixes);
+        assertArrayEquals(new DefinedPrefix[]{DefinedPrefix.R}, HkidCardUtil.selectFirstRegistration(
+                null, firstIssue, firstIssue.atDay(1), registration).prefixes);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"BORN_IN_HONG_KONG", "BORN_IN_MAINLAND"})
+    void generated2005BirthUsesAPrefixConsistentWithBothBirthplaceAndDates(HkidSymbol birthplace) {
+        LocalDate birth = LocalDate.of(2005, 6, 1);
+        HkidCard card = HkidCardUtil.generateCompleteCard(REFERENCE_DATE, null, birth, birthplace);
+        DefinedPrefix prefix = card.getHkidNumber().getDefinedPrefix().get();
+
+        if (birthplace == HkidSymbol.BORN_IN_HONG_KONG) {
+            assertEquals(DefinedPrefix.S, prefix);
+        } else {
+            assertTrue(prefix.hasFirstIssuePeriod());
+            assertTrue(prefix.supportsFirstIssueMonth(card.getFirstRegistrationYearMonth()));
+        }
+        assertTrue(card.findSuspicions().isEmpty());
     }
 
     private static boolean supportsPossibleBirthRegistrationDate(

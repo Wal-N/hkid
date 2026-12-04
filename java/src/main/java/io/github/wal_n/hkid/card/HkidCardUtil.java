@@ -293,11 +293,11 @@ public final class HkidCardUtil {
      * An empty card therefore has no suspicions. Results are advisory and do not
      * prevent construction of a card.</p>
      *
-     * <p>For Hong Kong birth-registration prefixes, a birth on or after the
-     * period's exclusive end is suspicious, as is an explicitly non-Hong-Kong
-     * birthplace symbol. Births before a period starts are allowed because birth
-     * registration may occur later; no maximum delay is assumed. The
-     * {@link HkidSymbol#BIRTH_DETAILS_CHANGED} symbol suppresses both birth checks.</p>
+     * <p>A birth on or after the prefix's known exclusive birth-date cutoff is
+     * suspicious. A holder may have been born before the prefix was introduced
+     * and registered later. Hong Kong birth-registration prefixes also flag an
+     * explicitly non-Hong-Kong birthplace. The {@link HkidSymbol#BIRTH_DETAILS_CHANGED}
+     * symbol suppresses both birth checks.</p>
      *
      * <p>For first-issue prefixes, the first-registration month must overlap the
      * known period. The current card's registration date is not used. Prefix
@@ -323,16 +323,14 @@ public final class HkidCardUtil {
 
         List<HkidSuspicion> suspicions = new ArrayList<>();
         HkidSymbols symbols = card.getSymbols();
-        if (prefix.hasHongKongBirthRegistrationPeriod()
-                && !symbols.contains(HkidSymbol.BIRTH_DETAILS_CHANGED)) {
-            LocalDate birthRegistrationEnd = prefix
-                    .getHongKongBirthRegistrationEndDateExclusive().orElse(null);
+        if (!symbols.contains(HkidSymbol.BIRTH_DETAILS_CHANGED)) {
+            LocalDate birthDateEnd = prefix.getBirthDateEndExclusive().orElse(null);
             LocalDate dateOfBirth = card.getDateOfBirth();
-            if (dateOfBirth != null && birthRegistrationEnd != null
-                    && !dateOfBirth.isBefore(birthRegistrationEnd)) {
+            if (dateOfBirth != null && birthDateEnd != null && !dateOfBirth.isBefore(birthDateEnd)) {
                 suspicions.add(HkidSuspicion.PREFIX_BIRTH_DATE_MISMATCH);
             }
-            if (!symbols.getByCategory(HkidSymbolCategory.REPORTED_PLACE_OF_BIRTH).isEmpty()
+            if (prefix.hasHongKongBirthRegistrationPeriod()
+                    && !symbols.getByCategory(HkidSymbolCategory.REPORTED_PLACE_OF_BIRTH).isEmpty()
                     && !symbols.contains(HkidSymbol.BORN_IN_HONG_KONG)) {
                 suspicions.add(HkidSuspicion.PREFIX_BIRTH_PLACE_MISMATCH);
             }
@@ -514,27 +512,27 @@ public final class HkidCardUtil {
                 earliestRegistrationDate, referenceDate);
         LocalDate earliestFirstRegistrationDate = laterDate(
                 HkidCard.ageAnniversary(dateOfBirth, MIN_AGE), FIRST_HKID_ISSUE_DATE);
-        YearMonth firstRegistrationYearMonth = generateRandomYearMonthInRangeInclusive(
+        YearMonth sampledFirstMonth = generateRandomYearMonthInRangeInclusive(
                 YearMonth.from(earliestFirstRegistrationDate),
                 YearMonth.from(dateOfRegistration));
         LocalDate birthRegistrationDate = birthplace == HkidSymbol.BORN_IN_HONG_KONG
                 ? generateRandomDateInRangeInclusive(dateOfBirth, dateOfBirth.plusDays(HONG_KONG_BIRTH_REGISTRATION_DAYS))
                 : null;
-        DefinedPrefix[] compatiblePrefixes = compatiblePrefixesFor(birthRegistrationDate,
-                firstRegistrationYearMonth, earliestFirstRegistrationDate, dateOfRegistration);
+        FirstRegistration firstRegistration = selectFirstRegistration(birthRegistrationDate,
+                sampledFirstMonth, earliestFirstRegistrationDate, dateOfRegistration);
 
         Sex sex = requestedSex != null ? requestedSex : generateRandomSex();
         GeneratedName name = HkidNameUtil.generateRandomName(sex);
 
         return HkidCard.builder()
-                .hkidNumber(HkidNumberUtil.generateRandomHkidNumber(compatiblePrefixes))
+                .hkidNumber(HkidNumberUtil.generateRandomHkidNumber(firstRegistration.prefixes))
                 .chineseName(name.getChineseName())
                 .englishName(name.getEnglishName())
                 .sex(sex)
                 .dateOfBirth(dateOfBirth)
                 .symbols(HkidSymbols.of(ageSymbol, HkidSymbol.RIGHT_OF_ABODE, birthplace))
                 .dateOfRegistration(dateOfRegistration)
-                .firstRegistrationYearMonth(firstRegistrationYearMonth)
+                .firstRegistrationYearMonth(firstRegistration.month)
                 .build();
     }
 
@@ -589,24 +587,41 @@ public final class HkidCardUtil {
                 : HkidSymbol.MINOR_RE_ENTRY_PERMIT;
     }
 
-    static DefinedPrefix[] compatiblePrefixesFor(
+    static final class FirstRegistration {
+        final YearMonth month;
+        final DefinedPrefix[] prefixes;
+
+        FirstRegistration(YearMonth month, DefinedPrefix[] prefixes) {
+            this.month = month;
+            this.prefixes = prefixes;
+        }
+    }
+
+    static FirstRegistration selectFirstRegistration(
             LocalDate hongKongBirthRegistrationDate,
-            YearMonth firstRegistrationMonth,
+            YearMonth sampledMonth,
             LocalDate earliestFirstRegistrationDate,
             LocalDate dateOfRegistration) {
         DefinedPrefix birthPrefix = DefinedPrefix.fromHongKongBirthRegistrationDate(hongKongBirthRegistrationDate)
                 .orElse(null);
         if (birthPrefix != null) {
-            return new DefinedPrefix[] {birthPrefix};
+            return new FirstRegistration(sampledMonth, new DefinedPrefix[]{birthPrefix});
         }
 
-        DefinedPrefix[] compatiblePrefixes = DefinedPrefix
-                .fromFirstIssueMonth(firstRegistrationMonth, earliestFirstRegistrationDate, dateOfRegistration);
-        if (compatiblePrefixes.length == 0) {
-            throw new IllegalStateException(
-                    "No HKID prefix supports first registration month " + firstRegistrationMonth);
-        }
-        return compatiblePrefixes;
+        YearMonth firstMonth = YearMonth.from(earliestFirstRegistrationDate);
+        YearMonth lastMonth = YearMonth.from(dateOfRegistration);
+        YearMonth month = sampledMonth;
+        do {
+            DefinedPrefix[] prefixes = DefinedPrefix.fromFirstIssueMonth(
+                    month, earliestFirstRegistrationDate, dateOfRegistration);
+            if (prefixes.length > 0) {
+                return new FirstRegistration(month, prefixes);
+            }
+            // A gap can cover every eligible day in the sampled month.
+            month = month.equals(lastMonth) ? firstMonth : month.plusMonths(1);
+        } while (!month.equals(sampledMonth));
+        throw new IllegalStateException("No first-issue prefix between "
+                + earliestFirstRegistrationDate + " and " + dateOfRegistration);
     }
 
     private static LocalDate generateRandomDateOfBirth(LocalDate referenceDate, int minAge, int maxAge) {
