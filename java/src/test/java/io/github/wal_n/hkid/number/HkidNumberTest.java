@@ -456,6 +456,19 @@ class HkidNumberTest {
     }
 
     @Test
+    void exposesHistoricalBirthDateCutoffs() {
+        assertEquals(LocalDate.of(1983, 3, 28), DefinedPrefix.A.getBirthDateEndExclusive().orElse(null));
+        assertEquals(LocalDate.of(2026, 7, 27), DefinedPrefix.F.getBirthDateEndExclusive().orElse(null));
+        assertEquals(LocalDate.of(2005, 4, 1), DefinedPrefix.Y.getBirthDateEndExclusive().orElse(null));
+        assertEquals(LocalDate.of(2009, 1, 2), DefinedPrefix.W.getBirthDateEndExclusive().orElse(null));
+        assertEquals(LocalDate.of(1983, 3, 28), DefinedPrefix.XA.getBirthDateEndExclusive().orElse(null));
+        assertFalse(DefinedPrefix.N.getBirthDateEndExclusive().isPresent());
+        assertFalse(DefinedPrefix.L.getBirthDateEndExclusive().isPresent());
+        assertFalse(DefinedPrefix.J.getBirthDateEndExclusive().isPresent());
+        assertFalse(DefinedPrefix.XD.getBirthDateEndExclusive().isPresent());
+    }
+
+    @Test
     void checksFirstIssueMetadataAgainstWholePrintedMonth() {
         assertTrue(DefinedPrefix.K.supportsFirstIssueMonth(YearMonth.of(1983, 3)));
         assertTrue(DefinedPrefix.K.supportsFirstIssueMonth(YearMonth.of(1990, 7)));

@@ -60,8 +60,8 @@ assert [prefix.id for prefix in prefixes] == ["L"]
 
 `is_valid_ascii_without_whitespace(value)` restricts validation to ASCII with
 no spaces. A parsed number exposes its `prefix`, `numerals`, `check_digit` and
-`defined_prefix`. Use `DefinedPrefix.lookup("WX")` to look up descriptions
-and registration periods, or `from_birth_registration_date(date)` to find
+`defined_prefix`. Use `DefinedPrefix.lookup("WX")` to look up descriptions,
+registration periods and birth-date cutoffs, or `from_birth_registration_date(date)` to find
 the prefix used on a particular date. Both lookups return `None` for no match.
 
 ## Names, symbols and cards

@@ -155,6 +155,12 @@ impl Prefix {
         self.0.first_issue_period()
     }
 
+    /// Exclusive upper bound on birth dates for advisory prefix checks, or None if unbounded.
+    #[getter]
+    fn birth_date_end_exclusive(&self) -> Option<NaiveDate> {
+        self.0.birth_date_end_exclusive()
+    }
+
     fn supports_birth_registration_date(&self, date: NaiveDate) -> bool {
         self.0.supports_birth_registration_date(date)
     }
