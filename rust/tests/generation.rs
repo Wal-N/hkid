@@ -1,7 +1,8 @@
 use chrono::{Datelike, Days, Months};
 use hkid_utils::{
-    ChineseNameEntry, DefinedPrefix, GenerationError, HkidCard, HkidGenerator, HkidNumber,
-    HkidSymbol, HkidSymbolCategory, NaiveDate, Sex, YearMonth,
+    CardGenerationOptions, ChineseNameEntry, DefinedPrefix, GenerationError, HkidCard,
+    HkidGenerator, HkidNumber, HkidSymbol, HkidSymbolCategory, InvalidCardOptions, NaiveDate, Sex,
+    YearMonth,
 };
 
 fn date(year: i32, month: u32, day: u32) -> NaiveDate {
@@ -151,6 +152,37 @@ fn complete_cards_satisfy_the_reference_date_and_prefix_history() {
             }
         }
     }
+}
+
+#[test]
+fn card_generation_options_expose_validated_constraints() {
+    let defaults = CardGenerationOptions::default();
+    assert_eq!(defaults.ages(), 11..=85);
+    assert_eq!(defaults.birthplace(), None);
+    assert_eq!(defaults, CardGenerationOptions::new(11..=85, None).unwrap());
+
+    let custom = CardGenerationOptions::new(18..=18, Some(HkidSymbol::BornInMacao)).unwrap();
+    assert_eq!(custom.ages(), 18..=18);
+    assert_eq!(custom.birthplace(), Some(HkidSymbol::BornInMacao));
+    assert_ne!(custom, defaults);
+
+    let reference = date(2026, 7, 27);
+    let card = HkidGenerator::new()
+        .card_with_options(reference, Some(Sex::Female), custom)
+        .unwrap();
+    assert_eq!(card.age_on(reference).unwrap(), Some(18));
+    assert!(card.fields().symbols.contains(HkidSymbol::BornInMacao));
+
+    for (min, max) in [(10, 11), (100, 101), (20, 19)] {
+        assert_eq!(
+            CardGenerationOptions::new(min..=max, None),
+            Err(InvalidCardOptions::AgeRange)
+        );
+    }
+    assert_eq!(
+        CardGenerationOptions::new(18..=30, Some(HkidSymbol::RightOfAbode)),
+        Err(InvalidCardOptions::Birthplace)
+    );
 }
 
 fn assert_complete_card(card: &HkidCard, reference: NaiveDate, requested_sex: Option<Sex>) {
