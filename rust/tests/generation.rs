@@ -4,6 +4,7 @@ use hkid_utils::{
     HkidGenerator, HkidNumber, HkidSymbol, HkidSymbolCategory, InvalidCardOptions, NaiveDate, Sex,
     YearMonth,
 };
+use serde::Deserialize;
 
 fn date(year: i32, month: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(year, month, day).unwrap()
@@ -156,10 +157,20 @@ fn complete_cards_satisfy_the_reference_date_and_prefix_history() {
 
 #[test]
 fn card_generation_options_expose_validated_constraints() {
+    let config: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/card-generation.json")).unwrap();
+    let age_range = &config["defaultAgeRange"];
+    let min = i32::deserialize(&age_range["min"]).unwrap();
+    let max = i32::deserialize(&age_range["max"]).unwrap();
+    let expected_ages = min..=max;
+
     let defaults = CardGenerationOptions::default();
-    assert_eq!(defaults.ages(), 11..=85);
+    assert_eq!(defaults.ages(), expected_ages);
     assert_eq!(defaults.birthplace(), None);
-    assert_eq!(defaults, CardGenerationOptions::new(11..=85, None).unwrap());
+    assert_eq!(
+        defaults,
+        CardGenerationOptions::new(expected_ages, None).unwrap()
+    );
 
     let custom = CardGenerationOptions::new(18..=18, Some(HkidSymbol::BornInMacao)).unwrap();
     assert_eq!(custom.ages(), 18..=18);
