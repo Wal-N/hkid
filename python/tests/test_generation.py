@@ -1,6 +1,8 @@
+import json
 import unittest
 from datetime import date, timedelta
 from inspect import signature
+from pathlib import Path
 
 from hkid_utils import (
     ChineseNameEntry,
@@ -147,12 +149,37 @@ class GenerationTests(unittest.TestCase):
             with self.subTest(method=generate.__name__):
                 bound = signature(generate).bind(*args)
                 bound.apply_defaults()
+                self.assertIsNone(bound.kwargs["min_age"])
+                self.assertIsNone(bound.kwargs["max_age"])
                 card = generate(*bound.args, **bound.kwargs)
                 card.validate_as_of(reference if args else date.today())
 
             for age_option in ("min_age", "max_age"):
                 with self.subTest(method=generate.__name__, option=age_option), self.assertRaises(TypeError):
-                    generate(*args, **{age_option: None})
+                    generate(*args, **{age_option: ...})
+
+    def test_single_age_bound_uses_bundled_default_for_other_end(self):
+        config_path = Path(__file__).resolve().parents[2] / "data" / "card-generation.json"
+        default_ages = json.loads(config_path.read_text(encoding="utf-8"))["defaultAgeRange"]
+        default_min, default_max = default_ages["min"], default_ages["max"]
+        reference = date(2024, 2, 29)
+
+        for kwargs, expected_age in (
+            ({"min_age": default_max}, default_max),
+            ({"min_age": default_max, "max_age": None}, default_max),
+            ({"max_age": default_min}, default_min),
+            ({"min_age": None, "max_age": default_min}, default_min),
+        ):
+            with self.subTest(kwargs=kwargs):
+                card = self.generator.card_on(reference, **kwargs)
+                self.assertEqual(card.age_on(reference), expected_age)
+
+        if default_max < 100:
+            with self.assertRaises(ValueError):
+                self.generator.card_on(reference, min_age=default_max + 1)
+        if default_min > 11:
+            with self.assertRaises(ValueError):
+                self.generator.card_on(reference, max_age=default_min - 1)
 
     def test_invalid_card_options(self):
         reference = HkidCard.SMART_CARD_START_DATE

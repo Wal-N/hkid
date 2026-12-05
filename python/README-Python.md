@@ -132,7 +132,7 @@ date. Both default to ages 11 through 85 and sample birthplace using 2021
 census weights. To customise the bundled defaults, edit `data/card-generation.json`
 and rebuild the wheel. Set inclusive age bounds within 11 to 100 and select a
 birthplace with `"Z"`, `"X"`, `"W"` or `"O"`. An age bound uses the bundled
-default when omitted or passed as `...`. Generated numbers can
+default when omitted or `None`. Generated numbers can
 coincide with real HKIDs and are intended for isolated test data.
 
 ## Install a CI wheel
