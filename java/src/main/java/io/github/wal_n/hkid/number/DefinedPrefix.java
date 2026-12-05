@@ -62,7 +62,7 @@ public enum DefinedPrefix {
     T,
     /**
      * Children under 11 who received a Document of Identity for Visa Purposes with a
-     * V-prefixed number later used that number for their identity card. This arrangement
+     * V-prefixed number later used that number for their identity card; this arrangement
      * ended on 1 September 2003.
      */
     V,

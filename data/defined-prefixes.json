@@ -204,8 +204,8 @@
     {
       "id": "V",
       "descriptions": {
-        "en": "Children under 11 who received a Document of Identity for Visa Purposes with a V-prefixed number later used that number for their identity card. This arrangement ended on 1 September 2003",
-        "zh-Hant": "未滿11歲時獲發V字頭簽證身份書的兒童，日後會沿用該號碼作為身份證號碼。這項安排於2003年9月1日停止"
+        "en": "Children under 11 who received a Document of Identity for Visa Purposes with a V-prefixed number later used that number for their identity card; this arrangement ended on 1 September 2003",
+        "zh-Hant": "未滿11歲時獲發V字頭簽證身份書的兒童，日後會沿用該號碼作為身份證號碼；這項安排於2003年9月1日停止"
       },
       "period": null,
       "birthDateEndExclusive": "2003-09-01"

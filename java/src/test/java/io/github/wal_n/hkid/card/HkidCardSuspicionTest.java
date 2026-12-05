@@ -222,7 +222,7 @@ class HkidCardSuspicionTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"1990-01", "2025-01", "2026-07", "2027-01"})
-    void skipsLBecauseItsOlderReserveIssuancePeriodIsNotFullyModelled(YearMonth firstRegistrationMonth) {
+    void skipsLBecauseItsEarlierIssuancePeriodIsNotFullyModelled(YearMonth firstRegistrationMonth) {
         assertSuspicions(cardWithPrefix("L")
                 .firstRegistrationYearMonth(firstRegistrationMonth)
                 .build());

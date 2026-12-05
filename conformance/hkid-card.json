@@ -332,7 +332,7 @@
       "expectReasons": []
     },
     {
-      "id": "l-birth-during-historical-reserve-gap",
+      "id": "l-birth-between-withdrawal-and-reactivation",
       "input": {"hkidNumber": "L123456", "dateOfBirth": "2010-03-01", "firstRegistrationYearMonth": "2026-08"},
       "expectReasons": []
     },
@@ -515,7 +515,7 @@
       "expectReasons": []
     },
     {
-      "id": "incompletely-modelled-l-reserve-prefix-is-skipped",
+      "id": "incompletely-modelled-l-prefix-is-skipped",
       "input": {"hkidNumber": "L123456", "firstRegistrationYearMonth": "1990-01"},
       "expectReasons": []
     }
