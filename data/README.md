@@ -39,15 +39,18 @@ Each weight must be a nonnegative integer and their sum must be between 1 and
 Taiwan and 624,374 born in all other places outside Hong Kong, mainland China
 and Macao.
 
-Some Java tests assert the shipped age range and exact census weights. To build
-a JAR with your own settings, skip the tests for that packaging run. Run this
-command from the repository root on macOS or Linux.
+The Java, Rust and Python test suites include assertions against the shipped
+defaults (exact 2021 census weights in Java and Rust, mixed Hong Kong and
+non-Hong Kong birthplace sampling in Java and Rust, and ages 11 through 85 in
+Java and Python). When building with custom settings, skip those shipped-default
+tests; for example, to package a customised Java JAR from the repository root on
+macOS or Linux:
 
 ```sh
 bash ./java/mvnw -f java/pom.xml -DskipTests package
 ```
 
-Use this command from the repository root in Windows PowerShell.
+Or in Windows PowerShell:
 
 ```powershell
 .\java\mvnw.cmd -f java/pom.xml -DskipTests package
