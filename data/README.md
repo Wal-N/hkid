@@ -42,15 +42,17 @@ and Macao.
 The Java, Rust and Python test suites include assertions against the shipped
 defaults (exact 2021 census weights in Java and Rust, mixed Hong Kong and
 non-Hong Kong birthplace sampling in Java and Rust, and ages 11 through 85 in
-Java and Python). When building with custom settings, skip those shipped-default
-tests; for example, to package a customised Java JAR from the repository root on
-macOS or Linux:
+Java and Python). To package a customised Java JAR, run the command for your
+platform from the repository root. Maven's `-DskipTests` skips all Java tests
+for that packaging run.
+
+macOS or Linux
 
 ```sh
 bash ./java/mvnw -f java/pom.xml -DskipTests package
 ```
 
-Or in Windows PowerShell:
+Windows PowerShell
 
 ```powershell
 .\java\mvnw.cmd -f java/pom.xml -DskipTests package
@@ -103,5 +105,6 @@ end of allocation can supply a cutoff for the birth-date check alone.
   ended on 1 September 2003. Newly registered workers covered by the `W` scheme
   began receiving `WX` on 2 January 2009. These transitions supply birth-date
   cutoffs for `T`, `V` and the single-letter `W`.
-  [Immigration Department reply on special prefixes](https://accessinfo.hk/request/you_guan_xiang_gang_shen_fen_zhe_2)
+  [Immigration Department reply on the T series](https://accessinfo.hk/request/you_guan_xiang_gang_shen_fen_zhe_2)
+  · [2017 Immigration Department reply on V numbers](https://accessinfo.hk/request/suo_qu_pi_lu_ji_lu_nei_zai_lie_d)
   · [W-to-WX announcement](https://www.info.gov.hk/gia/general/200812/31/P200812310153.htm)

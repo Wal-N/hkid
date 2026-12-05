@@ -44,8 +44,8 @@ public enum DefinedPrefix {
     /** First-issue sequence used from 28 March 1983 through 31 July 1990. */
     K,
     /**
-     * First-issue sequence reactivated on 27 July 2026; previously used as a
-     * system-outage reserve sequence from 1983 until its withdrawal on 23 June 2003.
+     * Used on a small number of identity cards before its withdrawal on 23 June 2003
+     * and reactivated for ordinary first registrations on 27 July 2026.
      */
     L,
     /** First-issue sequence used from 1 August 2011 through 23 February 2020. */
@@ -58,9 +58,13 @@ public enum DefinedPrefix {
     R,
     /** Hong Kong birth-registration sequence used from 1 April 2005 through 31 May 2019. */
     S,
-    /** System-outage reserve sequence used from 1983 until its withdrawal on 1 July 1997. */
+    /** Identity card prefix discontinued on 1 July 1997. */
     T,
-    /** Visa-purpose identity-document sequence for children under 11, used from 28 March 1983 through 31 August 2003. */
+    /**
+     * Children under 11 who received a Document of Identity for Visa Purposes with a
+     * V-prefixed number later used that number for their identity card. This arrangement
+     * ended on 1 September 2003.
+     */
     V,
     /**
      * First used for imported workers on 10 November 1989 and for foreign domestic

@@ -241,8 +241,8 @@ strings as `expectEnglish` and `expectTraditionalChinese`.
   amendment symbol skips both birth-related checks.
 - `PREFIX_FIRST_REGISTRATION_MISMATCH` means the first-registration month does
   not overlap a known first-issue period. Ignore the current-card registration
-  date for this check. Prefix `L` is exempt because its metadata omits historical
-  reserve use; symbol `B` does not suppress this check.
+  date for this check. Prefix `L` is exempt because its first-issue period omits
+  cards issued before 23 June 2003. Symbol `B` does not suppress this check.
 - Commercial-code collections retain printed-name order; do not sort them.
   Compare all expected ordered collections in order and formatted strings,
   including `expectDescription`, as exact text.

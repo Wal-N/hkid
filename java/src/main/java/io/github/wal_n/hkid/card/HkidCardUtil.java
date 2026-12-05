@@ -301,8 +301,8 @@ public final class HkidCardUtil {
      *
      * <p>For first-issue prefixes, the first-registration month must overlap the
      * known period. The current card's registration date is not used. Prefix
-     * {@link DefinedPrefix#L} is excluded because the bundled period omits its
-     * historical reserve use. Birth-detail changes do not suppress this check.</p>
+     * {@link DefinedPrefix#L} is excluded because the bundled period omits cards
+     * issued before 23 June 2003. Birth-detail changes do not suppress this check.</p>
      *
      * @param card card whose supplied fields are checked
      * @return an unmodifiable list of distinct reasons in {@link HkidSuspicion}
