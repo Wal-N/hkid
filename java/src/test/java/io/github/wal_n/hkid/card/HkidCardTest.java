@@ -1,6 +1,5 @@
 package io.github.wal_n.hkid.card;
 
-import io.github.wal_n.hkid.name.ChineseNameEntry;
 import io.github.wal_n.hkid.name.HkidNameUtil;
 import io.github.wal_n.hkid.number.DefinedPrefix;
 import io.github.wal_n.hkid.number.HkidNumber;
@@ -399,11 +398,10 @@ class HkidCardTest {
         // with codePoints() and Character.toChars() so it matches its seed entry.
         personalName.codePoints().forEach(codePoint -> {
             String character = new String(Character.toChars(codePoint));
-            ChineseNameEntry entry = HkidNameUtil.getDefaultEntries().stream()
-                    .filter(candidate -> character.equals(candidate.getCharacter()))
-                    .findFirst()
-                    .orElseThrow(AssertionError::new);
-            assertTrue(entry.isCompatibleWith(hkidCard.getSex()));
+            assertTrue(HkidNameUtil.getDefaultEntries().stream()
+                    .anyMatch(entry -> !entry.isCommonSurname()
+                            && character.equals(entry.getCharacter())
+                            && entry.isCompatibleWith(hkidCard.getSex())));
         });
     }
 }

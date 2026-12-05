@@ -1,10 +1,14 @@
+use std::ops::RangeInclusive;
+
 use chrono::{Datelike, Days, Months};
 use hkid_utils::{
     CardGenerationOptions, ChineseNameEntry, DefinedPrefix, GenerationError, HkidCard,
     HkidGenerator, HkidNumber, HkidSymbol, HkidSymbolCategory, InvalidCardOptions, NaiveDate, Sex,
     YearMonth,
 };
-use serde::Deserialize;
+
+#[path = "common/generation_config.rs"]
+mod generation_config;
 
 fn date(year: i32, month: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(year, month, day).unwrap()
@@ -140,6 +144,7 @@ fn date_ranges_are_half_open_across_the_supported_calendar() {
 #[test]
 fn complete_cards_satisfy_the_reference_date_and_prefix_history() {
     let mut generator = HkidGenerator::new();
+    let expected_ages = generation_config::bundled_default_ages();
     let start = HkidCard::SMART_CARD_START_DATE;
     assert_eq!(
         generator.card_on(start.pred_opt().unwrap(), None),
@@ -149,7 +154,7 @@ fn complete_cards_satisfy_the_reference_date_and_prefix_history() {
         for requested_sex in [Some(Sex::Female), Some(Sex::Male), None] {
             for _ in 0..32 {
                 let card = generator.card_on(reference, requested_sex).unwrap();
-                assert_complete_card(&card, reference, requested_sex);
+                assert_complete_card(&card, reference, requested_sex, &expected_ages);
             }
         }
     }
@@ -157,12 +162,7 @@ fn complete_cards_satisfy_the_reference_date_and_prefix_history() {
 
 #[test]
 fn card_generation_options_expose_validated_constraints() {
-    let config: serde_json::Value =
-        serde_json::from_str(include_str!("../../data/card-generation.json")).unwrap();
-    let age_range = &config["defaultAgeRange"];
-    let min = i32::deserialize(&age_range["min"]).unwrap();
-    let max = i32::deserialize(&age_range["max"]).unwrap();
-    let expected_ages = min..=max;
+    let expected_ages = generation_config::bundled_default_ages();
 
     let defaults = CardGenerationOptions::default();
     assert_eq!(defaults.ages(), expected_ages);
@@ -196,7 +196,12 @@ fn card_generation_options_expose_validated_constraints() {
     );
 }
 
-fn assert_complete_card(card: &HkidCard, reference: NaiveDate, requested_sex: Option<Sex>) {
+fn assert_complete_card(
+    card: &HkidCard,
+    reference: NaiveDate,
+    requested_sex: Option<Sex>,
+    expected_ages: &RangeInclusive<i32>,
+) {
     card.validate_as_of(reference).unwrap();
     assert!(card.find_suspicions().is_empty());
 
@@ -217,7 +222,7 @@ fn assert_complete_card(card: &HkidCard, reference: NaiveDate, requested_sex: Op
     let earliest_month = YearMonth::from(eleventh_birthday).max(YearMonth::new(1949, 1).unwrap());
     assert!((earliest_month..=YearMonth::from(registration)).contains(&first_month));
     let age = card.age_on(reference).unwrap().unwrap();
-    assert!((11..=85).contains(&age));
+    assert!(expected_ages.contains(&age));
     let permit = if age >= 18 {
         HkidSymbol::AdultReEntryPermit
     } else {
