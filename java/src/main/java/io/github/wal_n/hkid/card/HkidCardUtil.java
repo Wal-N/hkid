@@ -659,7 +659,7 @@ public final class HkidCardUtil {
         return MIN_AGE <= minAge && minAge <= maxAge && maxAge <= MAX_AGE;
     }
 
-    private static final class CardGenerationDefaults {
+    static final class CardGenerationDefaults {
         private static final String RESOURCE = "io/github/wal_n/hkid/data/card-generation.json";
         private static final HkidSymbol[] BIRTHPLACES = {
                 HkidSymbol.BORN_IN_HONG_KONG,
@@ -667,10 +667,11 @@ public final class HkidCardUtil {
                 HkidSymbol.BORN_IN_MACAO,
                 HkidSymbol.BORN_ELSEWHERE
         };
-        private static final CardGenerationDefaults INSTANCE = load();
+        private static final CardGenerationDefaults INSTANCE =
+                load(ResourceJson.readObject(RESOURCE));
 
-        private final int minAge;
-        private final int maxAge;
+        final int minAge;
+        final int maxAge;
         private final int[] birthplaceEnds;
 
         private CardGenerationDefaults(int minAge, int maxAge, int[] birthplaceEnds) {
@@ -679,8 +680,7 @@ public final class HkidCardUtil {
             this.birthplaceEnds = birthplaceEnds;
         }
 
-        private static CardGenerationDefaults load() {
-            JsonObject root = ResourceJson.readObject(RESOURCE);
+        static CardGenerationDefaults load(JsonObject root) {
             String rootContext = "root of " + RESOURCE;
             ResourceJson.requireExactKeys(root, rootContext, "schemaVersion", "defaultAgeRange", "birthplaceWeights");
             int schemaVersion = ResourceJson.requireInteger(root, "schemaVersion", rootContext);
@@ -719,11 +719,11 @@ public final class HkidCardUtil {
             return new CardGenerationDefaults(minAge, maxAge, birthplaceEnds);
         }
 
-        private int totalWeight() {
+        int totalWeight() {
             return birthplaceEnds[birthplaceEnds.length - 1];
         }
 
-        private HkidSymbol birthplaceForTicket(int ticket) {
+        HkidSymbol birthplaceForTicket(int ticket) {
             if (ticket < 0 || ticket >= totalWeight()) {
                 throw new IllegalArgumentException("Ticket must be within the total birthplace weight");
             }

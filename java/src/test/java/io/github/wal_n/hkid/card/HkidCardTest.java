@@ -400,7 +400,8 @@ class HkidCardTest {
         personalName.codePoints().forEach(codePoint -> {
             String character = new String(Character.toChars(codePoint));
             ChineseNameEntry entry = HkidNameUtil.getDefaultEntries().stream()
-                    .filter(candidate -> character.equals(candidate.getCharacter()))
+                    .filter(candidate -> !candidate.isCommonSurname()
+                            && character.equals(candidate.getCharacter()))
                     .findFirst()
                     .orElseThrow(AssertionError::new);
             assertTrue(entry.isCompatibleWith(hkidCard.getSex()));

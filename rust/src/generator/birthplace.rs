@@ -159,4 +159,93 @@ mod tests {
             assert!(error.contains(expected), "{error}");
         }
     }
+
+    #[test]
+    fn config_accepts_age_and_weight_sum_boundaries() {
+        let max_weights = format!(
+            r#"{{
+                "schemaVersion": 1,
+                "defaultAgeRange": {{"min": 11, "max": 100}},
+                "birthplaceWeights": {{
+                    "BORN_IN_HONG_KONG": {},
+                    "BORN_IN_MAINLAND": 0,
+                    "BORN_IN_MACAO": 0,
+                    "BORN_ELSEWHERE": 1
+                }}
+            }}"#,
+            i32::MAX - 1
+        );
+        let config = load_config(&max_weights).unwrap();
+        assert_eq!(config.default_options.ages(), 11..=100);
+        assert_eq!(config.total_weight(), i32::MAX as u32);
+        assert_eq!(
+            config.birthplace_for_ticket((i32::MAX - 2) as u32),
+            HkidSymbol::BornInHongKong
+        );
+        assert_eq!(
+            config.birthplace_for_ticket((i32::MAX - 1) as u32),
+            HkidSymbol::BornElsewhere
+        );
+    }
+
+    #[test]
+    fn config_rejects_invalid_schema_shapes_ages_and_weights() {
+        use serde_json::{Value, json};
+
+        let original: Value = serde_json::from_str(CONFIG_DATA).unwrap();
+        let assert_rejected = |mutate: &dyn Fn(&mut Value)| {
+            let mut data = original.clone();
+            mutate(&mut data);
+            assert!(load_config(&data.to_string()).is_err());
+        };
+
+        for version in [json!(0), json!(2), json!(1.5), json!("1"), Value::Null] {
+            assert_rejected(&|data| data["schemaVersion"] = version.clone());
+        }
+        assert_rejected(&|data| data["extra"] = json!(true));
+        assert_rejected(&|data| {
+            data.as_object_mut().unwrap().remove("defaultAgeRange");
+        });
+        assert_rejected(&|data| {
+            *data = json!([
+                data["schemaVersion"],
+                data["defaultAgeRange"],
+                data["birthplaceWeights"]
+            ]);
+        });
+        assert_rejected(&|data| data["defaultAgeRange"] = json!([11, 85]));
+        assert_rejected(&|data| data["defaultAgeRange"]["step"] = json!(1));
+        assert_rejected(&|data| data["birthplaceWeights"] = json!([1, 1, 1, 1]));
+        assert_rejected(&|data| {
+            data["birthplaceWeights"]
+                .as_object_mut()
+                .unwrap()
+                .remove("BORN_ELSEWHERE");
+        });
+        assert_rejected(&|data| data["birthplaceWeights"]["RIGHT_OF_ABODE"] = json!(1));
+
+        for (min, max) in [(10, 85), (11, 101), (50, 40)] {
+            assert_rejected(&|data| {
+                data["defaultAgeRange"] = json!({"min": min, "max": max});
+            });
+        }
+
+        assert_rejected(&|data| data["birthplaceWeights"]["BORN_IN_MACAO"] = json!(-1));
+        assert_rejected(&|data| {
+            data["birthplaceWeights"] = json!({
+                "BORN_IN_HONG_KONG": 0,
+                "BORN_IN_MAINLAND": 0,
+                "BORN_IN_MACAO": 0,
+                "BORN_ELSEWHERE": 0,
+            });
+        });
+        assert_rejected(&|data| {
+            data["birthplaceWeights"] = json!({
+                "BORN_IN_HONG_KONG": i32::MAX,
+                "BORN_IN_MAINLAND": 1,
+                "BORN_IN_MACAO": 0,
+                "BORN_ELSEWHERE": 0,
+            });
+        });
+    }
 }

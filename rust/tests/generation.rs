@@ -155,14 +155,18 @@ fn complete_cards_satisfy_the_reference_date_and_prefix_history() {
     }
 }
 
-#[test]
-fn card_generation_options_expose_validated_constraints() {
+fn bundled_default_ages() -> std::ops::RangeInclusive<i32> {
     let config: serde_json::Value =
         serde_json::from_str(include_str!("../../data/card-generation.json")).unwrap();
     let age_range = &config["defaultAgeRange"];
     let min = i32::deserialize(&age_range["min"]).unwrap();
     let max = i32::deserialize(&age_range["max"]).unwrap();
-    let expected_ages = min..=max;
+    min..=max
+}
+
+#[test]
+fn card_generation_options_expose_validated_constraints() {
+    let expected_ages = bundled_default_ages();
 
     let defaults = CardGenerationOptions::default();
     assert_eq!(defaults.ages(), expected_ages);
@@ -217,7 +221,7 @@ fn assert_complete_card(card: &HkidCard, reference: NaiveDate, requested_sex: Op
     let earliest_month = YearMonth::from(eleventh_birthday).max(YearMonth::new(1949, 1).unwrap());
     assert!((earliest_month..=YearMonth::from(registration)).contains(&first_month));
     let age = card.age_on(reference).unwrap().unwrap();
-    assert!((11..=85).contains(&age));
+    assert!(bundled_default_ages().contains(&age));
     let permit = if age >= 18 {
         HkidSymbol::AdultReEntryPermit
     } else {
