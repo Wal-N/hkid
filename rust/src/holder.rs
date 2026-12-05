@@ -60,7 +60,7 @@ impl HkidCard {
                 reasons.push(HkidSuspicion::PrefixBirthPlaceMismatch);
             }
         }
-        // The published first-issue period for L omits its earlier use as a reserve prefix.
+        // The bundled first-issue period for L omits cards issued before 23 June 2003.
         if let Some(month) = fields.first_registration_year_month
             && prefix.id() != "L"
             && prefix.first_issue_period().is_some()

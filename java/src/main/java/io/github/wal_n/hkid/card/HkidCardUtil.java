@@ -301,8 +301,8 @@ public final class HkidCardUtil {
      *
      * <p>For first-issue prefixes, the first-registration month must overlap the
      * known period. The current card's registration date is not used. Prefix
-     * {@link DefinedPrefix#L} is excluded because the bundled period omits its
-     * historical reserve use. Birth-detail changes do not suppress this check.</p>
+     * {@link DefinedPrefix#L} is excluded because the bundled period omits cards
+     * issued before 23 June 2003. Birth-detail changes do not suppress this check.</p>
      *
      * @param card card whose supplied fields are checked
      * @return an unmodifiable list of distinct reasons in {@link HkidSuspicion}
@@ -346,9 +346,9 @@ public final class HkidCardUtil {
     }
 
     /**
-     * Generates a sample HKID card as of today using the bundled generation settings.
-     * The default age range is 11 through 85 inclusive, and the bundled birthplace
-     * weights come from the 2021 Hong Kong Population Census.
+     * Generates a sample HKID card as of today using the bundled generation settings
+     * from {@code data/card-generation.json}, which ship with ages 11 through 85
+     * inclusive and 2021 Hong Kong Population Census birthplace weights.
      * The JVM's default time zone is read on every call.
      *
      * @return a randomly generated card valid as of the current system date
@@ -359,7 +359,7 @@ public final class HkidCardUtil {
 
     /**
      * Generates a sample HKID card with the requested sex using the same age range,
-     * census birthplace distribution and local date as {@link #generateRandomCard()}.
+     * bundled birthplace distribution and local date as {@link #generateRandomCard()}.
      *
      * @param sex requested card sex and generated-name association
      * @return a randomly generated card with {@code sex}, valid as of the current system date
@@ -370,7 +370,7 @@ public final class HkidCardUtil {
     }
 
     /**
-     * Generates a sample HKID card using the age range and census birthplace
+     * Generates a sample HKID card using the age range and bundled birthplace
      * distribution of {@link #generateRandomCard()} on the supplied reference date.
      *
      * @param referenceDate date used to calculate age and registration ranges
@@ -384,7 +384,7 @@ public final class HkidCardUtil {
     }
 
     /**
-     * Generates a sample HKID card with the requested sex using the age range and census
+     * Generates a sample HKID card with the requested sex using the age range and bundled
      * birthplace distribution of {@link #generateRandomCard()} on the supplied reference date.
      *
      * @param referenceDate date used to calculate age and registration ranges
@@ -451,9 +451,10 @@ public final class HkidCardUtil {
     }
 
     /**
-     * Generates a complete card with a birthplace sampled from the bundled weights,
-     * which use all-ages counts from the 2021 Hong Kong Population Census. Sampling
-     * is independent of the requested age range or reference date. Taiwan is included in elsewhere.
+     * Generates a complete card with a birthplace sampled from the bundled weights
+     * in {@code data/card-generation.json}, which ship with all-ages counts from the
+     * 2021 Hong Kong Population Census. Sampling is independent of the requested age
+     * range or reference date. Taiwan is included in elsewhere.
      *
      * @param referenceDate date on which the holder's age is measured, on or after 2018-11-26
      * @param minAge minimum age in completed years, inclusive

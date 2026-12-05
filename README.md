@@ -258,15 +258,15 @@ See the [prefix cutoffs and sources](data/README.md#prefix-date-periods).
 
 ### Generated data
 
-Call `HkidCardUtil.generateRandomCard()` in Java or `HkidGenerator::new().card()`
-in Rust for a sample as of today.
+Call `HkidCardUtil.generateRandomCard()` in Java, `HkidGenerator::new().card()`
+in Rust or `HkidGenerator().card()` in Python for a sample as of today.
 The bundled defaults pick an age uniformly from 11 to 85 inclusive and sample birthplace
 independently using the all-ages distribution from Hong Kong's 2021 Population Census
 (61.7% Hong Kong, 28.9% mainland China, 0.7% Macao and 8.7% elsewhere, including Taiwan).
 To customise these defaults for Java, Rust and Python, edit
 [`data/card-generation.json`](data/card-generation.json) and rebuild.
-For a customised Java JAR, follow the
-[Maven packaging instructions](data/README.md#customising-card-generation-defaults).
+See [customising card generation defaults](data/README.md#customising-card-generation-defaults)
+for schema limits and build notes.
 
 The name generator uses sex-associated and unisex entries. Name validation
 accepts names independently of those associations.
