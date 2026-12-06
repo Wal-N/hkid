@@ -1,6 +1,5 @@
 package io.github.wal_n.hkid.conformance;
 
-import com.google.gson.JsonObject;
 import io.github.wal_n.hkid.internal.ResourceJson;
 import io.github.wal_n.hkid.number.DefinedPrefix;
 import io.github.wal_n.hkid.number.HkidNumber;
@@ -12,6 +11,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -28,7 +28,7 @@ class HkidNumberConformanceTest {
     Stream<DynamicTest> parsesAndFormatsSharedCases() {
         return ConformanceFixtures.cases(FIXTURE, "parseCases")
                 .map(testCase -> DynamicTest.dynamicTest(
-                        testCase.get("id").getAsString(),
+                        ConformanceFixtures.string(testCase, "id"),
                         () -> assertParsedNumber(testCase)));
     }
 
@@ -36,7 +36,7 @@ class HkidNumberConformanceTest {
     Stream<DynamicTest> rejectsSharedInvalidCases() {
         return ConformanceFixtures.cases(FIXTURE, "invalidParseCases")
                 .map(testCase -> DynamicTest.dynamicTest(
-                        testCase.get("id").getAsString(),
+                        ConformanceFixtures.string(testCase, "id"),
                         () -> assertInvalidNumber(testCase)));
     }
 
@@ -44,11 +44,11 @@ class HkidNumberConformanceTest {
     Stream<DynamicTest> validatesSharedCheckDigitCases() {
         return ConformanceFixtures.cases(FIXTURE, "checkDigitValidationCases")
                 .map(testCase -> DynamicTest.dynamicTest(
-                        testCase.get("id").getAsString(),
+                        ConformanceFixtures.string(testCase, "id"),
                         () -> {
                             String input = ConformanceFixtures.requireNullableString(testCase, "input");
                             String checkDigit = ConformanceFixtures.requireNullableString(testCase, "checkDigit");
-                            boolean expectValid = testCase.get("expectValid").getAsBoolean();
+                            boolean expectValid = ConformanceFixtures.bool(testCase, "expectValid");
                             assertAll(
                                     () -> assertEquals(expectValid,
                                             HkidNumberUtil.isValidCheckDigit(input, checkDigit)),
@@ -79,11 +79,11 @@ class HkidNumberConformanceTest {
     Stream<DynamicTest> resolvesSharedBirthRegistrationPrefixes() {
         return ConformanceFixtures.cases(FIXTURE, "birthRegistrationPrefixCases")
                 .map(testCase -> DynamicTest.dynamicTest(
-                        testCase.get("id").getAsString(),
+                        ConformanceFixtures.string(testCase, "id"),
                         () -> assertEquals(
                                 ConformanceFixtures.nullableString(testCase, "expectPrefix"),
                                 DefinedPrefix.fromHongKongBirthRegistrationDate(
-                                                LocalDate.parse(testCase.get("date").getAsString()))
+                                                LocalDate.parse(ConformanceFixtures.string(testCase, "date")))
                                         .map(Enum::name)
                                         .orElse(null))));
     }
@@ -92,11 +92,11 @@ class HkidNumberConformanceTest {
     Stream<DynamicTest> resolvesSharedFirstIssuePrefixes() {
         return ConformanceFixtures.cases(FIXTURE, "firstIssuePrefixCases")
                 .map(testCase -> DynamicTest.dynamicTest(
-                        testCase.get("id").getAsString(),
+                        ConformanceFixtures.string(testCase, "id"),
                         () -> {
                             List<String> actual = Arrays.stream(
                                             DefinedPrefix.fromFirstIssueMonth(
-                                                    YearMonth.parse(testCase.get("month").getAsString())))
+                                                    YearMonth.parse(ConformanceFixtures.string(testCase, "month"))))
                                     .map(Enum::name)
                                     .collect(Collectors.toList());
                             assertEquals(
@@ -105,32 +105,32 @@ class HkidNumberConformanceTest {
                         }));
     }
 
-    private static void assertParsedNumber(JsonObject testCase) {
+    private static void assertParsedNumber(Map<String, Object> testCase) {
         String input = ConformanceFixtures.requireNullableString(testCase, "input");
         HkidNumber number = new HkidNumber(input);
-        JsonObject expected = testCase.getAsJsonObject("expect");
+        Map<String, Object> expected = ConformanceFixtures.object(testCase, "expect");
 
         assertAll(
                 () -> assertTrue(HkidNumberUtil.isValid(input)),
-                () -> assertEquals(expected.get("prefix").getAsString(), number.getPrefix()),
-                () -> assertEquals(expected.get("numerals").getAsString(), number.getNumerals()),
-                () -> assertEquals(expected.get("checkDigit").getAsString(), number.getCheckDigit()),
+                () -> assertEquals(ConformanceFixtures.string(expected, "prefix"), number.getPrefix()),
+                () -> assertEquals(ConformanceFixtures.string(expected, "numerals"), number.getNumerals()),
+                () -> assertEquals(ConformanceFixtures.string(expected, "checkDigit"), number.getCheckDigit()),
                 () -> assertEquals(
-                        expected.get("withoutCheckDigit").getAsString(),
+                        ConformanceFixtures.string(expected, "withoutCheckDigit"),
                         number.toString(HkidNumber.Format.WITHOUT_CHECK_DIGIT)),
-                () -> assertEquals(expected.get("complete").getAsString(), number.toString()),
+                () -> assertEquals(ConformanceFixtures.string(expected, "complete"), number.toString()),
                 () -> assertEquals(
-                        expected.get("withoutParentheses").getAsString(),
+                        ConformanceFixtures.string(expected, "withoutParentheses"),
                         number.toString(HkidNumber.Format.WITHOUT_PARENTHESES)),
                 () -> assertEquals(
-                        expected.get("complete").getAsString(),
+                        ConformanceFixtures.string(expected, "complete"),
                         number.toString(HkidNumber.Format.COMPLETE)),
-                () -> assertEquals(expected.get("masked").getAsString(), number.toMaskedString()));
+                () -> assertEquals(ConformanceFixtures.string(expected, "masked"), number.toMaskedString()));
     }
 
-    private static void assertInvalidNumber(JsonObject testCase) {
+    private static void assertInvalidNumber(Map<String, Object> testCase) {
         String input = ConformanceFixtures.requireNullableString(testCase, "input");
-        String expectedError = testCase.get("expectError").getAsString();
+        String expectedError = ConformanceFixtures.string(testCase, "expectError");
 
         assertFalse(HkidNumberUtil.isValid(input));
 

@@ -1,8 +1,5 @@
 package io.github.wal_n.hkid.number;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import io.github.wal_n.hkid.internal.FullwidthAscii;
 import io.github.wal_n.hkid.internal.ParsingWhitespace;
 import io.github.wal_n.hkid.internal.ResourceJson;
@@ -13,6 +10,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -306,7 +304,7 @@ public enum DefinedPrefix {
         return MetadataHolder.BY_PREFIX.get(this);
     }
 
-    static Map<DefinedPrefix, PrefixMetadata> loadMetadata(JsonObject root) {
+    static Map<DefinedPrefix, PrefixMetadata> loadMetadata(Map<String, Object> root) {
         Map<DefinedPrefix, PrefixMetadata> metadataByPrefix =
                 new EnumMap<>(DefinedPrefix.class);
         String rootContext = "root of " + METADATA_RESOURCE;
@@ -317,15 +315,11 @@ public enum DefinedPrefix {
                     "Unsupported schemaVersion " + schemaVersion + " in " + METADATA_RESOURCE);
         }
 
-        JsonArray entries = ResourceJson.requireArray(root, "prefixes", rootContext);
+        List<Object> entries = ResourceJson.requireArray(root, "prefixes", rootContext);
         for (int i = 0; i < entries.size(); i++) {
-            JsonElement element = entries.get(i);
             String context = "prefixes[" + i + "] in " + METADATA_RESOURCE;
-            if (!element.isJsonObject()) {
-                throw new IllegalStateException(context + " must be an object");
-            }
-            JsonObject entry = element.getAsJsonObject();
-            if (entry.has("birthDateEndExclusive")) {
+            Map<String, Object> entry = ResourceJson.requireObjectElement(entries, i, context);
+            if (entry.containsKey("birthDateEndExclusive")) {
                 ResourceJson.requireExactKeys(entry, context, "id", "descriptions", "period", "birthDateEndExclusive");
             } else {
                 ResourceJson.requireExactKeys(entry, context, "id", "descriptions", "period");
@@ -402,8 +396,8 @@ public enum DefinedPrefix {
             this.birthDateEndExclusive = birthDateOverride != null ? birthDateOverride : endDateExclusive;
         }
 
-        private static PrefixMetadata from(JsonObject entry, String context) {
-            JsonObject descriptions =
+        private static PrefixMetadata from(Map<String, Object> entry, String context) {
+            Map<String, Object> descriptions =
                     ResourceJson.requireObject(entry, "descriptions", context);
             String descriptionsContext = "descriptions in " + context;
             ResourceJson.requireExactKeys(
@@ -413,10 +407,10 @@ public enum DefinedPrefix {
             String traditionalChineseDescription =
                     ResourceJson.requireString(descriptions, "zh-Hant", descriptionsContext);
 
-            LocalDate birthDateOverride = entry.has("birthDateEndExclusive")
+            LocalDate birthDateOverride = entry.containsKey("birthDateEndExclusive")
                     ? parseDate(ResourceJson.requireString(entry, "birthDateEndExclusive", context),
                             "birthDateEndExclusive", context) : null;
-            JsonObject period = ResourceJson.requireNullableObject(entry, "period", context);
+            Map<String, Object> period = ResourceJson.requireNullableObject(entry, "period", context);
             if (period == null) {
                 return new PrefixMetadata(
                         description, traditionalChineseDescription, null, null, null, birthDateOverride);

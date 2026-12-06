@@ -1,6 +1,5 @@
 package io.github.wal_n.hkid.card;
 
-import com.google.gson.JsonObject;
 import io.github.wal_n.hkid.internal.ResourceJson;
 import io.github.wal_n.hkid.name.GeneratedName;
 import io.github.wal_n.hkid.name.HkidNameUtil;
@@ -15,6 +14,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -681,7 +681,7 @@ public final class HkidCardUtil {
             this.birthplaceEnds = birthplaceEnds;
         }
 
-        static CardGenerationDefaults load(JsonObject root) {
+        static CardGenerationDefaults load(Map<String, Object> root) {
             String rootContext = "root of " + RESOURCE;
             ResourceJson.requireExactKeys(root, rootContext, "schemaVersion", "defaultAgeRange", "birthplaceWeights");
             int schemaVersion = ResourceJson.requireInteger(root, "schemaVersion", rootContext);
@@ -690,7 +690,7 @@ public final class HkidCardUtil {
             }
 
             String ageContext = "defaultAgeRange in " + RESOURCE;
-            JsonObject ages = ResourceJson.requireObject(root, "defaultAgeRange", rootContext);
+            Map<String, Object> ages = ResourceJson.requireObject(root, "defaultAgeRange", rootContext);
             ResourceJson.requireExactKeys(ages, ageContext, "min", "max");
             int minAge = ResourceJson.requireInteger(ages, "min", ageContext);
             int maxAge = ResourceJson.requireInteger(ages, "max", ageContext);
@@ -700,7 +700,7 @@ public final class HkidCardUtil {
             }
 
             String weightsContext = "birthplaceWeights in " + RESOURCE;
-            JsonObject weights = ResourceJson.requireObject(root, "birthplaceWeights", rootContext);
+            Map<String, Object> weights = ResourceJson.requireObject(root, "birthplaceWeights", rootContext);
             String[] keys = Arrays.stream(BIRTHPLACES).map(HkidSymbol::name).toArray(String[]::new);
             ResourceJson.requireExactKeys(weights, weightsContext, keys);
             int[] birthplaceEnds = new int[BIRTHPLACES.length];

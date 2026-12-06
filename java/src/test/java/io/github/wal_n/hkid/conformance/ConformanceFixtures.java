@@ -1,99 +1,110 @@
 package io.github.wal_n.hkid.conformance;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import io.github.wal_n.hkid.internal.ResourceJson;
 import io.github.wal_n.hkid.name.ChineseCommercialCode;
 
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
-import java.util.stream.StreamSupport;
 
 final class ConformanceFixtures {
     private static final int SUPPORTED_SCHEMA_VERSION = 1;
+    private static final String CONTEXT = "conformance fixture";
 
     private ConformanceFixtures() {
         throw new AssertionError("ConformanceFixtures cannot be instantiated");
     }
 
-    static Stream<JsonObject> cases(String resourceName, String collectionName) {
-        JsonObject root = readObject(resourceName);
-        JsonElement schemaVersion = root.get("schemaVersion");
-        if (!isSupportedSchemaVersion(schemaVersion)) {
+    static Stream<Map<String, Object>> cases(String resourceName, String collectionName) {
+        Map<String, Object> root = ResourceJson.readObject("conformance/" + resourceName);
+        if (!isSupportedSchemaVersion(root, resourceName)) {
             throw new IllegalStateException(
                     "Unsupported or missing schemaVersion in " + resourceName);
         }
 
-        JsonElement collection = root.get(collectionName);
-        if (collection == null || !collection.isJsonArray()) {
+        Object collection = root.get(collectionName);
+        if (!(collection instanceof List<?>)) {
             throw new IllegalStateException(
                     "Missing fixture array " + collectionName + " in " + resourceName);
         }
-        return StreamSupport.stream(collection.getAsJsonArray().spliterator(), false)
-                .map(element -> {
-                    if (!element.isJsonObject()) {
-                        throw new IllegalStateException(
-                                "Fixture entries in " + collectionName + " must be objects");
-                    }
-                    return element.getAsJsonObject();
-                });
+
+        List<Object> entries = ResourceJson.requireArray(root, collectionName, resourceName);
+        List<Map<String, Object>> objects = new ArrayList<>(entries.size());
+        for (int i = 0; i < entries.size(); i++) {
+            objects.add(ResourceJson.requireObjectElement(
+                    entries, i, "Fixture entries in " + collectionName));
+        }
+        return objects.stream();
     }
 
-    private static boolean isSupportedSchemaVersion(JsonElement schemaVersion) {
-        if (schemaVersion == null
-                || !schemaVersion.isJsonPrimitive()
-                || !schemaVersion.getAsJsonPrimitive().isNumber()) {
-            return false;
-        }
-
+    private static boolean isSupportedSchemaVersion(Map<String, Object> root, String resourceName) {
         try {
-            return schemaVersion.getAsBigDecimal().intValueExact()
+            return ResourceJson.requireInteger(root, "schemaVersion", resourceName)
                     == SUPPORTED_SCHEMA_VERSION;
-        } catch (ArithmeticException | NumberFormatException e) {
+        } catch (IllegalStateException e) {
             return false;
         }
     }
 
-    static List<String> strings(JsonObject object, String memberName) {
-        JsonArray values = object.getAsJsonArray(memberName);
-        if (values == null) {
+    static String string(Map<String, Object> object, String memberName) {
+        return ResourceJson.requireString(object, memberName, CONTEXT);
+    }
+
+    static int integer(Map<String, Object> object, String memberName) {
+        return ResourceJson.requireInteger(object, memberName, CONTEXT);
+    }
+
+    static boolean bool(Map<String, Object> object, String memberName) {
+        return ResourceJson.requireBoolean(object, memberName, CONTEXT);
+    }
+
+    static Map<String, Object> object(Map<String, Object> object, String memberName) {
+        return ResourceJson.requireObject(object, memberName, CONTEXT);
+    }
+
+    static List<Object> array(Map<String, Object> object, String memberName) {
+        return ResourceJson.requireArray(object, memberName, CONTEXT);
+    }
+
+    static List<String> strings(Map<String, Object> object, String memberName) {
+        if (!(object.get(memberName) instanceof List<?>)) {
             throw new IllegalStateException("Missing fixture array " + memberName);
         }
+        List<Object> values = ResourceJson.requireArray(object, memberName, CONTEXT);
 
-        List<String> result = new ArrayList<>();
-        for (JsonElement value : values) {
-            result.add(value.getAsString());
+        List<String> result = new ArrayList<>(values.size());
+        for (Object value : values) {
+            if (!(value instanceof String)) {
+                throw new IllegalStateException(
+                        "Fixture array " + memberName + " must contain only strings");
+            }
+            result.add((String) value);
         }
         return result;
     }
 
-    static List<ChineseCommercialCode> commercialCodes(JsonObject object, String memberName) {
-        JsonArray values = object.getAsJsonArray(memberName);
-        if (values == null) {
+    static List<ChineseCommercialCode> commercialCodes(
+            Map<String, Object> object, String memberName) {
+        if (!(object.get(memberName) instanceof List<?>)) {
             throw new IllegalStateException("Missing fixture array " + memberName);
         }
+        List<Object> values = ResourceJson.requireArray(object, memberName, CONTEXT);
 
-        List<ChineseCommercialCode> result = new ArrayList<>();
-        for (JsonElement value : values) {
+        List<ChineseCommercialCode> result = new ArrayList<>(values.size());
+        for (Object value : values) {
             result.add(commercialCode(value));
         }
         return result;
     }
 
-    static ChineseCommercialCode commercialCode(JsonElement value) {
-        if (value == null || !value.isJsonObject()) {
+    static ChineseCommercialCode commercialCode(Object value) {
+        if (!(value instanceof Map<?, ?>)) {
             throw new IllegalStateException("Commercial code fixture must be an object");
         }
 
-        JsonObject object = value.getAsJsonObject();
-        if (!object.has("code")) {
+        Map<String, Object> object = asObjectMap(value);
+        if (!object.containsKey("code")) {
             throw new IllegalStateException("Missing commercial code fixture field code");
         }
         for (String field : object.keySet()) {
@@ -106,47 +117,36 @@ final class ConformanceFixtures {
                 commercialCodeString(object, "extensionNumber"));
     }
 
-    private static String commercialCodeString(JsonObject object, String memberName) {
-        JsonElement value = object.get(memberName);
-        if (value == null || value.isJsonNull()) {
+    private static String commercialCodeString(Map<String, Object> object, String memberName) {
+        Object value = object.get(memberName);
+        if (value == null) {
             return null;
         }
-        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
+        if (!(value instanceof String)) {
             throw new IllegalStateException(
                     "Commercial code fixture field " + memberName + " must be a string or null");
         }
-        return value.getAsString();
+        return (String) value;
     }
 
-    static String nullableString(JsonObject object, String memberName) {
-        JsonElement value = object.get(memberName);
-        return value == null || value.isJsonNull() ? null : value.getAsString();
-    }
-
-    static String requireNullableString(JsonObject object, String memberName) {
-        return ResourceJson.requireNullableString(object, memberName, "conformance fixture");
-    }
-
-    private static JsonObject readObject(String resourceName) {
-        InputStream inputStream = ConformanceFixtures.class.getClassLoader()
-                .getResourceAsStream("conformance/" + resourceName);
-        if (inputStream == null) {
-            throw new IllegalStateException("Missing conformance fixture " + resourceName);
+    static String nullableString(Map<String, Object> object, String memberName) {
+        Object value = object.get(memberName);
+        if (value == null) {
+            return null;
         }
-
-        try (Reader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8)) {
-            JsonElement root = JsonParser.parseReader(reader);
-            if (!root.isJsonObject()) {
-                throw new IllegalStateException(
-                        "Conformance fixture root must be an object: " + resourceName);
-            }
-            return root.getAsJsonObject();
-        } catch (Exception e) {
-            if (e instanceof IllegalStateException) {
-                throw (IllegalStateException) e;
-            }
+        if (!(value instanceof String)) {
             throw new IllegalStateException(
-                    "Unable to read conformance fixture " + resourceName, e);
+                    "Field " + memberName + " must be a string or null in " + CONTEXT);
         }
+        return (String) value;
+    }
+
+    static String requireNullableString(Map<String, Object> object, String memberName) {
+        return ResourceJson.requireNullableString(object, memberName, CONTEXT);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> asObjectMap(Object value) {
+        return (Map<String, Object>) value;
     }
 }
