@@ -35,7 +35,7 @@ Add `hkid-utils` from [Maven Central](https://central.sonatype.com/artifact/io.g
 <dependency>
     <groupId>io.github.wal-n</groupId>
     <artifactId>hkid-utils</artifactId>
-    <version>1.3.0</version>
+    <version>1.4.0</version>
 </dependency>
 ```
 
