@@ -1,10 +1,11 @@
 package io.github.wal_n.hkid.conformance;
 
-import com.google.gson.JsonNull;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import io.github.wal_n.hkid.internal.ResourceJson;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -14,11 +15,11 @@ class ConformanceFixturesTest {
     @ParameterizedTest
     @ValueSource(strings = {"input", "checkDigit"})
     void rejectsMissingOrMisspelledRequiredInputFields(String memberName) {
-        JsonObject fixture = new JsonObject();
-        fixture.addProperty("input".equals(memberName) ? "checkDigit" : "input", "3");
+        Map<String, Object> fixture = new LinkedHashMap<>();
+        fixture.put("input".equals(memberName) ? "checkDigit" : "input", "3");
         for (String misspelledName : new String[]{"", memberName + "Typo"}) {
             if (!misspelledName.isEmpty()) {
-                fixture.addProperty(misspelledName, "A123456(3)");
+                fixture.put(misspelledName, "A123456(3)");
             }
             IllegalStateException exception = assertThrows(IllegalStateException.class,
                     () -> ConformanceFixtures.requireNullableString(fixture, memberName));
@@ -31,8 +32,8 @@ class ConformanceFixturesTest {
     @ValueSource(strings = {"3", "3.5", "true", "false", "{}", "[]", "[\"3\"]", "[null]"})
     void rejectsNonStringRequiredInputFieldsWithoutCoercion(String json) {
         for (String memberName : new String[]{"input", "checkDigit"}) {
-            JsonObject fixture = new JsonObject();
-            fixture.add(memberName, JsonParser.parseString(json));
+            Map<String, Object> fixture = new LinkedHashMap<>();
+            fixture.put(memberName, ResourceJson.parse(json));
             IllegalStateException exception = assertThrows(IllegalStateException.class,
                     () -> ConformanceFixtures.requireNullableString(fixture, memberName));
             assertEquals("Field " + memberName + " must be a string or null in conformance fixture",
@@ -43,8 +44,8 @@ class ConformanceFixturesTest {
     @ParameterizedTest
     @ValueSource(strings = {"input", "checkDigit"})
     void acceptsExplicitNullInRequiredInputFields(String memberName) {
-        JsonObject fixture = new JsonObject();
-        fixture.add(memberName, JsonNull.INSTANCE);
+        Map<String, Object> fixture = new LinkedHashMap<>();
+        fixture.put(memberName, null);
         assertNull(ConformanceFixtures.requireNullableString(fixture, memberName));
     }
 
@@ -52,8 +53,8 @@ class ConformanceFixturesTest {
     @ValueSource(strings = {"input", "checkDigit"})
     void preservesStringsInRequiredInputFieldsWithoutNormalization(String memberName) {
         for (String value : new String[]{"", " ", "\t\n \u00a0\u3000", "3", "Ａ123456（３）"}) {
-            JsonObject fixture = new JsonObject();
-            fixture.addProperty(memberName, value);
+            Map<String, Object> fixture = new LinkedHashMap<>();
+            fixture.put(memberName, value);
             assertEquals(value, ConformanceFixtures.requireNullableString(fixture, memberName));
         }
     }
@@ -87,6 +88,6 @@ class ConformanceFixturesTest {
     })
     void rejectsMalformedCommercialCodeFixturesInsteadOfCoercingOrDroppingValues(String json) {
         assertThrows(IllegalStateException.class,
-                () -> ConformanceFixtures.commercialCode(JsonParser.parseString(json)));
+                () -> ConformanceFixtures.commercialCode(ResourceJson.parse(json)));
     }
 }

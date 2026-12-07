@@ -1,7 +1,6 @@
 package io.github.wal_n.hkid.conformance;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
+import io.github.wal_n.hkid.internal.ResourceJson;
 import io.github.wal_n.hkid.name.ChineseCommercialCode;
 import io.github.wal_n.hkid.name.ChineseName;
 import io.github.wal_n.hkid.name.EnglishName;
@@ -10,6 +9,7 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -23,18 +23,18 @@ class HkidNamesConformanceTest {
     Stream<DynamicTest> constructsSharedChineseNameCases() {
         return ConformanceFixtures.cases(FIXTURE, "chineseNameCases")
                 .map(testCase -> DynamicTest.dynamicTest(
-                        testCase.get("id").getAsString(),
+                        ConformanceFixtures.string(testCase, "id"),
                         () -> {
                             ChineseName name = buildChineseName(testCase);
                             assertAll(
                                     () -> assertEquals(
-                                            testCase.get("expectFullName").getAsString(),
+                                            ConformanceFixtures.string(testCase, "expectFullName"),
                                             name.getFullNameString()),
                                     () -> assertEquals(
-                                            testCase.get("surname").getAsString(),
+                                            ConformanceFixtures.string(testCase, "surname"),
                                             name.getSurname()),
                                     () -> assertEquals(
-                                            testCase.get("personalName").getAsString(),
+                                            ConformanceFixtures.string(testCase, "personalName"),
                                             name.getPersonalName()),
                                     () -> assertCommercialCodes(testCase, name.getCommercialCodes()));
                         }));
@@ -44,7 +44,7 @@ class HkidNamesConformanceTest {
     Stream<DynamicTest> rejectsSharedInvalidChineseNameCases() {
         return ConformanceFixtures.cases(FIXTURE, "invalidChineseNameCases")
                 .map(testCase -> DynamicTest.dynamicTest(
-                        testCase.get("id").getAsString(),
+                        ConformanceFixtures.string(testCase, "id"),
                         () -> assertThrows(
                                 IllegalArgumentException.class,
                                 () -> buildChineseName(testCase))));
@@ -54,9 +54,9 @@ class HkidNamesConformanceTest {
     Stream<DynamicTest> validatesSharedEnglishNameCases() {
         return ConformanceFixtures.cases(FIXTURE, "englishNameValidationCases")
                 .map(testCase -> DynamicTest.dynamicTest(
-                        testCase.get("id").getAsString(),
+                        ConformanceFixtures.string(testCase, "id"),
                         () -> assertEquals(
-                                testCase.get("expectValid").getAsBoolean(),
+                                ConformanceFixtures.bool(testCase, "expectValid"),
                                 EnglishNameUtil.isValid(
                                         ConformanceFixtures.nullableString(testCase, "surname"),
                                         ConformanceFixtures.nullableString(testCase, "personalName")))));
@@ -66,12 +66,12 @@ class HkidNamesConformanceTest {
     Stream<DynamicTest> constructsSharedEnglishNameCases() {
         return ConformanceFixtures.cases(FIXTURE, "englishNameCases")
                 .map(testCase -> DynamicTest.dynamicTest(
-                        testCase.get("id").getAsString(),
+                        ConformanceFixtures.string(testCase, "id"),
                         () -> {
                             EnglishName name = buildEnglishName(testCase);
                             assertAll(
                                     () -> assertEquals(
-                                            testCase.get("expectFullName").getAsString(),
+                                            ConformanceFixtures.string(testCase, "expectFullName"),
                                             name.getFullNameString()),
                                     () -> assertEquals(
                                             expectedNamePart(testCase, "surname", "expectSurname"),
@@ -86,22 +86,23 @@ class HkidNamesConformanceTest {
     Stream<DynamicTest> rejectsSharedInvalidEnglishNameCases() {
         return ConformanceFixtures.cases(FIXTURE, "invalidEnglishNameCases")
                 .map(testCase -> DynamicTest.dynamicTest(
-                        testCase.get("id").getAsString(),
+                        ConformanceFixtures.string(testCase, "id"),
                         () -> assertThrows(
                                 IllegalArgumentException.class,
                                 () -> buildEnglishName(testCase))));
     }
 
     private static void assertCommercialCodes(
-            JsonObject testCase, List<ChineseCommercialCode> actual) {
-        JsonArray expected = testCase.getAsJsonArray(
-                testCase.has("expectCommercialCodes") ? "expectCommercialCodes" : "commercialCodes");
+            Map<String, Object> testCase, List<ChineseCommercialCode> actual) {
+        List<Object> expected = ConformanceFixtures.array(
+                testCase,
+                testCase.containsKey("expectCommercialCodes") ? "expectCommercialCodes" : "commercialCodes");
         assertEquals(expected.size(), actual.size());
         for (int i = 0; i < expected.size(); i++) {
-            JsonObject value = expected.get(i).getAsJsonObject();
-            String code = value.get("code").getAsString();
+            Map<String, Object> value = ResourceJson.requireObjectElement(expected, i, "commercialCodes[" + i + "]");
+            String code = ConformanceFixtures.string(value, "code");
             String extension = ConformanceFixtures.nullableString(value, "extensionNumber");
-            String display = value.has("display") ? value.get("display").getAsString() : code;
+            String display = value.containsKey("display") ? ConformanceFixtures.string(value, "display") : code;
             ChineseCommercialCode actualCode = actual.get(i);
             assertAll(
                     () -> assertEquals(code, actualCode.getCode()),
@@ -110,20 +111,22 @@ class HkidNamesConformanceTest {
         }
     }
 
-    private static ChineseName buildChineseName(JsonObject testCase) {
+    private static ChineseName buildChineseName(Map<String, Object> testCase) {
         return new ChineseName(
-                testCase.get("surname").getAsString(),
-                testCase.get("personalName").getAsString(),
+                ConformanceFixtures.string(testCase, "surname"),
+                ConformanceFixtures.string(testCase, "personalName"),
                 ConformanceFixtures.commercialCodes(testCase, "commercialCodes"));
     }
 
-    private static EnglishName buildEnglishName(JsonObject testCase) {
+    private static EnglishName buildEnglishName(Map<String, Object> testCase) {
         return new EnglishName(
                 ConformanceFixtures.requireNullableString(testCase, "surname"),
                 ConformanceFixtures.requireNullableString(testCase, "personalName"));
     }
 
-    private static String expectedNamePart(JsonObject testCase, String inputField, String expectedField) {
-        return testCase.get(testCase.has(expectedField) ? expectedField : inputField).getAsString();
+    private static String expectedNamePart(
+            Map<String, Object> testCase, String inputField, String expectedField) {
+        return ConformanceFixtures.string(
+                testCase, testCase.containsKey(expectedField) ? expectedField : inputField);
     }
 }

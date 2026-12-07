@@ -1,8 +1,5 @@
 package io.github.wal_n.hkid.card;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import io.github.wal_n.hkid.internal.FullwidthAscii;
 import io.github.wal_n.hkid.internal.ParsingWhitespace;
 import io.github.wal_n.hkid.internal.ResourceJson;
@@ -10,6 +7,7 @@ import io.github.wal_n.hkid.internal.ResourceJson;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -126,7 +124,7 @@ public enum HkidSymbol {
     private static Map<HkidSymbol, SymbolMetadata> loadMetadata() {
         Map<HkidSymbol, SymbolMetadata> metadataBySymbol = new EnumMap<>(HkidSymbol.class);
         Set<String> codes = new HashSet<>();
-        JsonObject root = ResourceJson.readObject(METADATA_RESOURCE);
+        Map<String, Object> root = ResourceJson.readObject(METADATA_RESOURCE);
         String rootContext = "root of " + METADATA_RESOURCE;
         ResourceJson.requireExactKeys(root, rootContext, "schemaVersion", "symbols");
         int schemaVersion = ResourceJson.requireInteger(root, "schemaVersion", rootContext);
@@ -135,14 +133,10 @@ public enum HkidSymbol {
                     "Unsupported schemaVersion " + schemaVersion + " in " + METADATA_RESOURCE);
         }
 
-        JsonArray entries = ResourceJson.requireArray(root, "symbols", rootContext);
+        List<Object> entries = ResourceJson.requireArray(root, "symbols", rootContext);
         for (int i = 0; i < entries.size(); i++) {
-            JsonElement element = entries.get(i);
             String context = "symbols[" + i + "] in " + METADATA_RESOURCE;
-            if (!element.isJsonObject()) {
-                throw new IllegalStateException(context + " must be an object");
-            }
-            JsonObject entry = element.getAsJsonObject();
+            Map<String, Object> entry = ResourceJson.requireObjectElement(entries, i, context);
             ResourceJson.requireExactKeys(
                     entry, context, "id", "code", "category", "descriptions");
 
@@ -198,8 +192,8 @@ public enum HkidSymbol {
             this.traditionalChineseDescription = traditionalChineseDescription;
         }
 
-        private static SymbolMetadata from(JsonObject entry, String context) {
-            JsonObject descriptions =
+        private static SymbolMetadata from(Map<String, Object> entry, String context) {
+            Map<String, Object> descriptions =
                     ResourceJson.requireObject(entry, "descriptions", context);
             String descriptionsContext = "descriptions in " + context;
             ResourceJson.requireExactKeys(

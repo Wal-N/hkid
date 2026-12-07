@@ -1,30 +1,30 @@
 package io.github.wal_n.hkid.card;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import io.github.wal_n.hkid.internal.ResourceJson;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class CardGenerationDefaultsTest {
-    private final JsonObject config =
-            ResourceJson.readObject("io/github/wal_n/hkid/data/card-generation.json");
+    private static final String RESOURCE = "io/github/wal_n/hkid/data/card-generation.json";
+    private final Map<String, Object> config = loadDefaultConfig();
 
     @Test
     void loadsCustomAgeRangeAndSingleNonZeroBirthplace() {
-        JsonObject ages = config.getAsJsonObject("defaultAgeRange");
-        ages.addProperty("min", 90);
-        ages.addProperty("max", 90);
-        JsonObject weights = config.getAsJsonObject("birthplaceWeights");
-        weights.addProperty("BORN_IN_HONG_KONG", 0);
-        weights.addProperty("BORN_IN_MAINLAND", 0);
-        weights.addProperty("BORN_IN_MACAO", 1);
-        weights.addProperty("BORN_ELSEWHERE", 0);
+        Map<String, Object> ages = section(config, "defaultAgeRange");
+        ages.put("min", number(90));
+        ages.put("max", number(90));
+        Map<String, Object> weights = section(config, "birthplaceWeights");
+        weights.put("BORN_IN_HONG_KONG", number(0));
+        weights.put("BORN_IN_MAINLAND", number(0));
+        weights.put("BORN_IN_MACAO", number(1));
+        weights.put("BORN_ELSEWHERE", number(0));
 
         HkidCardUtil.CardGenerationDefaults loaded = HkidCardUtil.CardGenerationDefaults.load(config);
 
@@ -37,14 +37,14 @@ class CardGenerationDefaultsTest {
 
     @Test
     void acceptsAgeAndWeightSumUpperBoundaries() {
-        JsonObject ages = config.getAsJsonObject("defaultAgeRange");
-        ages.addProperty("min", 11);
-        ages.addProperty("max", 100);
-        JsonObject weights = config.getAsJsonObject("birthplaceWeights");
-        weights.addProperty("BORN_IN_HONG_KONG", Integer.MAX_VALUE - 1);
-        weights.addProperty("BORN_IN_MAINLAND", 0);
-        weights.addProperty("BORN_IN_MACAO", 0);
-        weights.addProperty("BORN_ELSEWHERE", 1);
+        Map<String, Object> ages = section(config, "defaultAgeRange");
+        ages.put("min", number(11));
+        ages.put("max", number(100));
+        Map<String, Object> weights = section(config, "birthplaceWeights");
+        weights.put("BORN_IN_HONG_KONG", number(Integer.MAX_VALUE - 1));
+        weights.put("BORN_IN_MAINLAND", number(0));
+        weights.put("BORN_IN_MACAO", number(0));
+        weights.put("BORN_ELSEWHERE", number(1));
 
         HkidCardUtil.CardGenerationDefaults loaded = HkidCardUtil.CardGenerationDefaults.load(config);
 
@@ -58,38 +58,38 @@ class CardGenerationDefaultsTest {
     @ParameterizedTest
     @ValueSource(strings = {"0", "2", "1.5", "\"1\"", "null"})
     void rejectsUnsupportedSchemaVersions(String jsonValue) {
-        config.add("schemaVersion", JsonParser.parseString(jsonValue));
+        config.put("schemaVersion", ResourceJson.parse(jsonValue));
         assertThrows(IllegalStateException.class, () -> HkidCardUtil.CardGenerationDefaults.load(config));
     }
 
     @Test
     void rejectsMissingExtraAndNonObjectSections() {
-        JsonObject extraRoot = config.deepCopy();
-        extraRoot.addProperty("extra", true);
+        Map<String, Object> extraRoot = loadDefaultConfig();
+        extraRoot.put("extra", true);
         assertThrows(IllegalStateException.class, () -> HkidCardUtil.CardGenerationDefaults.load(extraRoot));
 
-        JsonObject missingAges = config.deepCopy();
+        Map<String, Object> missingAges = loadDefaultConfig();
         missingAges.remove("defaultAgeRange");
         assertThrows(IllegalStateException.class, () -> HkidCardUtil.CardGenerationDefaults.load(missingAges));
 
-        JsonObject arrayAges = config.deepCopy();
-        arrayAges.add("defaultAgeRange", JsonParser.parseString("[11, 85]"));
+        Map<String, Object> arrayAges = loadDefaultConfig();
+        arrayAges.put("defaultAgeRange", ResourceJson.parse("[11, 85]"));
         assertThrows(IllegalStateException.class, () -> HkidCardUtil.CardGenerationDefaults.load(arrayAges));
 
-        JsonObject extraAgeKey = config.deepCopy();
-        extraAgeKey.getAsJsonObject("defaultAgeRange").addProperty("step", 1);
+        Map<String, Object> extraAgeKey = loadDefaultConfig();
+        section(extraAgeKey, "defaultAgeRange").put("step", number(1));
         assertThrows(IllegalStateException.class, () -> HkidCardUtil.CardGenerationDefaults.load(extraAgeKey));
 
-        JsonObject arrayWeights = config.deepCopy();
-        arrayWeights.add("birthplaceWeights", JsonParser.parseString("[1, 1, 1, 1]"));
+        Map<String, Object> arrayWeights = loadDefaultConfig();
+        arrayWeights.put("birthplaceWeights", ResourceJson.parse("[1, 1, 1, 1]"));
         assertThrows(IllegalStateException.class, () -> HkidCardUtil.CardGenerationDefaults.load(arrayWeights));
 
-        JsonObject missingWeight = config.deepCopy();
-        missingWeight.getAsJsonObject("birthplaceWeights").remove("BORN_ELSEWHERE");
+        Map<String, Object> missingWeight = loadDefaultConfig();
+        section(missingWeight, "birthplaceWeights").remove("BORN_ELSEWHERE");
         assertThrows(IllegalStateException.class, () -> HkidCardUtil.CardGenerationDefaults.load(missingWeight));
 
-        JsonObject extraWeight = config.deepCopy();
-        extraWeight.getAsJsonObject("birthplaceWeights").addProperty("RIGHT_OF_ABODE", 1);
+        Map<String, Object> extraWeight = loadDefaultConfig();
+        section(extraWeight, "birthplaceWeights").put("RIGHT_OF_ABODE", number(1));
         assertThrows(IllegalStateException.class, () -> HkidCardUtil.CardGenerationDefaults.load(extraWeight));
     }
 
@@ -100,37 +100,49 @@ class CardGenerationDefaultsTest {
             "50, 40"
     })
     void rejectsInvalidAgeRanges(int min, int max) {
-        JsonObject ages = config.getAsJsonObject("defaultAgeRange");
-        ages.addProperty("min", min);
-        ages.addProperty("max", max);
+        Map<String, Object> ages = section(config, "defaultAgeRange");
+        ages.put("min", number(min));
+        ages.put("max", number(max));
         assertThrows(IllegalStateException.class, () -> HkidCardUtil.CardGenerationDefaults.load(config));
     }
 
     @Test
     void rejectsNegativeZeroSumAndOverflowingBirthplaceWeights() {
-        JsonObject negative = config.deepCopy();
-        negative.getAsJsonObject("birthplaceWeights").addProperty("BORN_IN_MACAO", -1);
+        Map<String, Object> negative = loadDefaultConfig();
+        section(negative, "birthplaceWeights").put("BORN_IN_MACAO", number(-1));
         assertThrows(IllegalStateException.class, () -> HkidCardUtil.CardGenerationDefaults.load(negative));
 
-        JsonObject allZero = config.deepCopy();
-        JsonObject zeroWeights = allZero.getAsJsonObject("birthplaceWeights");
-        zeroWeights.addProperty("BORN_IN_HONG_KONG", 0);
-        zeroWeights.addProperty("BORN_IN_MAINLAND", 0);
-        zeroWeights.addProperty("BORN_IN_MACAO", 0);
-        zeroWeights.addProperty("BORN_ELSEWHERE", 0);
+        Map<String, Object> allZero = loadDefaultConfig();
+        Map<String, Object> zeroWeights = section(allZero, "birthplaceWeights");
+        zeroWeights.put("BORN_IN_HONG_KONG", number(0));
+        zeroWeights.put("BORN_IN_MAINLAND", number(0));
+        zeroWeights.put("BORN_IN_MACAO", number(0));
+        zeroWeights.put("BORN_ELSEWHERE", number(0));
         assertThrows(IllegalStateException.class, () -> HkidCardUtil.CardGenerationDefaults.load(allZero));
 
-        JsonObject overflow = config.deepCopy();
-        JsonObject overflowWeights = overflow.getAsJsonObject("birthplaceWeights");
-        overflowWeights.addProperty("BORN_IN_HONG_KONG", Integer.MAX_VALUE);
-        overflowWeights.addProperty("BORN_IN_MAINLAND", 1);
-        overflowWeights.addProperty("BORN_IN_MACAO", 0);
-        overflowWeights.addProperty("BORN_ELSEWHERE", 0);
+        Map<String, Object> overflow = loadDefaultConfig();
+        Map<String, Object> overflowWeights = section(overflow, "birthplaceWeights");
+        overflowWeights.put("BORN_IN_HONG_KONG", number(Integer.MAX_VALUE));
+        overflowWeights.put("BORN_IN_MAINLAND", number(1));
+        overflowWeights.put("BORN_IN_MACAO", number(0));
+        overflowWeights.put("BORN_ELSEWHERE", number(0));
         assertThrows(IllegalStateException.class, () -> HkidCardUtil.CardGenerationDefaults.load(overflow));
 
-        JsonObject negativeZero = config.deepCopy();
-        negativeZero.getAsJsonObject("birthplaceWeights")
-                .add("BORN_IN_HONG_KONG", JsonParser.parseString("-0"));
+        Map<String, Object> negativeZero = loadDefaultConfig();
+        section(negativeZero, "birthplaceWeights")
+                .put("BORN_IN_HONG_KONG", ResourceJson.parse("-0"));
         assertThrows(IllegalStateException.class, () -> HkidCardUtil.CardGenerationDefaults.load(negativeZero));
+    }
+
+    private static Object number(int value) {
+        return ResourceJson.parse(Integer.toString(value));
+    }
+
+    private static Map<String, Object> loadDefaultConfig() {
+        return ResourceJson.readObject(RESOURCE);
+    }
+
+    private static Map<String, Object> section(Map<String, Object> root, String name) {
+        return ResourceJson.requireObject(root, name, RESOURCE);
     }
 }

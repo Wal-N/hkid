@@ -1,10 +1,10 @@
 package io.github.wal_n.hkid.conformance;
 
-import com.google.gson.JsonObject;
 import io.github.wal_n.hkid.name.ChineseCommercialCode;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
+import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -18,16 +18,16 @@ class HkidCommercialCodeConformanceTest {
     Stream<DynamicTest> preservesSharedCommercialCodeValuesAndDisplay() {
         return ConformanceFixtures.cases(FIXTURE, "commercialCodeCases")
                 .map(testCase -> DynamicTest.dynamicTest(
-                        testCase.get("id").getAsString(),
+                        ConformanceFixtures.string(testCase, "id"),
                         () -> {
                             ChineseCommercialCode code = ConformanceFixtures.commercialCode(testCase.get("input"));
-                            JsonObject expected = testCase.getAsJsonObject("expect");
+                            Map<String, Object> expected = ConformanceFixtures.object(testCase, "expect");
                             assertAll(
-                                    () -> assertEquals(expected.get("code").getAsString(), code.getCode()),
+                                    () -> assertEquals(ConformanceFixtures.string(expected, "code"), code.getCode()),
                                     () -> assertEquals(
                                             ConformanceFixtures.nullableString(expected, "extensionNumber"),
                                             code.getExtensionNumber().orElse(null)),
-                                    () -> assertEquals(expected.get("display").getAsString(), code.toString()));
+                                    () -> assertEquals(ConformanceFixtures.string(expected, "display"), code.toString()));
                         }));
     }
 
@@ -35,7 +35,7 @@ class HkidCommercialCodeConformanceTest {
     Stream<DynamicTest> rejectsSharedInvalidCommercialCodeCases() {
         return ConformanceFixtures.cases(FIXTURE, "invalidCommercialCodeCases")
                 .map(testCase -> DynamicTest.dynamicTest(
-                        testCase.get("id").getAsString(),
+                        ConformanceFixtures.string(testCase, "id"),
                         () -> assertThrows(
                                 IllegalArgumentException.class,
                                 () -> ConformanceFixtures.commercialCode(testCase.get("input")))));
@@ -45,11 +45,11 @@ class HkidCommercialCodeConformanceTest {
     Stream<DynamicTest> comparesSharedCommercialCodeValues() {
         return ConformanceFixtures.cases(FIXTURE, "commercialCodeComparisonCases")
                 .map(testCase -> DynamicTest.dynamicTest(
-                        testCase.get("id").getAsString(),
+                        ConformanceFixtures.string(testCase, "id"),
                         () -> {
                             ChineseCommercialCode left = ConformanceFixtures.commercialCode(testCase.get("left"));
                             ChineseCommercialCode right = ConformanceFixtures.commercialCode(testCase.get("right"));
-                            boolean expected = testCase.get("expectSameValue").getAsBoolean();
+                            boolean expected = ConformanceFixtures.bool(testCase, "expectSameValue");
                             assertAll(
                                     () -> assertEquals(expected, left.equals(right)),
                                     () -> assertEquals(expected, right.equals(left)));
