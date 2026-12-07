@@ -247,9 +247,6 @@ public final class ResourceJson {
      */
     public static int requireInteger(Map<String, Object> parent, String name, String context) {
         Object element = requireNonNull(parent, name, context);
-        if (element instanceof Integer) {
-            return (Integer) element;
-        }
         if (!(element instanceof JsonNumber)) {
             throw wrongType(name, context, "an integer");
         }

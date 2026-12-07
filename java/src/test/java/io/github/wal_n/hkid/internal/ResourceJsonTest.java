@@ -270,7 +270,10 @@ class ResourceJsonTest {
         assertEquals(Integer.MAX_VALUE, ResourceJson.requireInteger(valid, "max", "test object"));
         assertEquals(Integer.MIN_VALUE, ResourceJson.requireInteger(valid, "min", "test object"));
         valid.put("programmatic", 42);
-        assertEquals(42, ResourceJson.requireInteger(valid, "programmatic", "test object"));
+        assertThrows(
+                IllegalStateException.class,
+                () -> ResourceJson.requireInteger(valid, "programmatic", "test object"),
+                "Expected requireInteger to reject non-parsed Java Integer values");
 
         Map<String, Object> invalid = ResourceJson.parseObject(
                 "{\"negZero\":-0,\"fracZero\":1.0,\"frac\":1.5,\"exp\":1e2,\"expZero\":1E0,"

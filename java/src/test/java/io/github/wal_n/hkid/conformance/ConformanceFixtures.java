@@ -23,12 +23,6 @@ final class ConformanceFixtures {
                     "Unsupported or missing schemaVersion in " + resourceName);
         }
 
-        Object collection = root.get(collectionName);
-        if (!(collection instanceof List<?>)) {
-            throw new IllegalStateException(
-                    "Missing fixture array " + collectionName + " in " + resourceName);
-        }
-
         List<Object> entries = ResourceJson.requireArray(root, collectionName, resourceName);
         List<Map<String, Object>> objects = new ArrayList<>(entries.size());
         for (int i = 0; i < entries.size(); i++) {
@@ -68,10 +62,7 @@ final class ConformanceFixtures {
     }
 
     static List<String> strings(Map<String, Object> object, String memberName) {
-        if (!(object.get(memberName) instanceof List<?>)) {
-            throw new IllegalStateException("Missing fixture array " + memberName);
-        }
-        List<Object> values = ResourceJson.requireArray(object, memberName, CONTEXT);
+        List<Object> values = array(object, memberName);
 
         List<String> result = new ArrayList<>(values.size());
         for (Object value : values) {
@@ -86,10 +77,7 @@ final class ConformanceFixtures {
 
     static List<ChineseCommercialCode> commercialCodes(
             Map<String, Object> object, String memberName) {
-        if (!(object.get(memberName) instanceof List<?>)) {
-            throw new IllegalStateException("Missing fixture array " + memberName);
-        }
-        List<Object> values = ResourceJson.requireArray(object, memberName, CONTEXT);
+        List<Object> values = array(object, memberName);
 
         List<ChineseCommercialCode> result = new ArrayList<>(values.size());
         for (Object value : values) {
