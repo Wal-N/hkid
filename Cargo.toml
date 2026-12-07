@@ -27,7 +27,7 @@ members = ["python"]
 resolver = "3"
 
 [workspace.package]
-version = "1.3.0"
+version = "1.4.0"
 
 [lib]
 path = "rust/src/lib.rs"
