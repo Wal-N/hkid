@@ -5,12 +5,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.ByteArrayInputStream;
+import java.nio.charset.CharacterCodingException;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,6 +39,13 @@ class ResourceJsonTest {
         assertThrows(IllegalStateException.class, () -> ResourceJson.readObject("does/not/exist.json"));
         assertThrows(IllegalArgumentException.class, () -> ResourceJson.parse(null));
         assertThrows(IllegalArgumentException.class, () -> ResourceJson.parseObject(null));
+    }
+
+    @Test
+    void rejectsMalformedUtf8InResourceString() {
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> ResourceJson.readObject("io/github/wal_n/hkid/internal/invalid-utf8.json"));
+        assertInstanceOf(CharacterCodingException.class, error.getCause());
     }
 
     @Test
