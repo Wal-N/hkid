@@ -10,8 +10,13 @@
     <packaging>jar</packaging>
 
     <name>HKID Utilities</name>
-    <description>Utilities and models for Hong Kong Identity Card data.</description>
-    <url>https://github.com/Wal-N/hkid</url>
+    <description>Validate, format, and generate Hong Kong Identity Card (HKID) numbers, modulo-11 check digits, prefixes, smart-card symbols, Chinese Commercial Codes, and test cards. Browser tool: https://wal-n.github.io/hkid-web/</description>
+    <url>https://wal-n.github.io/hkid-web/</url>
+
+    <issueManagement>
+        <system>GitHub Issues</system>
+        <url>https://github.com/Wal-N/hkid/issues</url>
+    </issueManagement>
 
     <licenses>
         <license>
