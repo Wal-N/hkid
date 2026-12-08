@@ -6,6 +6,9 @@ up defined prefixes and symbol descriptions.
 Complete and partial cards support cross-field checks and bilingual holder summaries.
 The generator creates sample numbers, bilingual names, dates, and complete cards.
 
+Try it in your browser (powered by this crate via WebAssembly):
+[HKID Generator & Validator](https://wal-n.github.io/hkid-web/) · [香港身份證號碼產生器及驗證工具](https://wal-n.github.io/hkid-web/zh-hk/)
+
 ## Installation
 
 Add the crate to your project's `Cargo.toml` with Rust 1.100 or later.
