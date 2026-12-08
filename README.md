@@ -21,6 +21,9 @@ rules and edge cases so you don't have to implement them from scratch.
   and Cantonese romanisation (粵語拼音), with compatible prefixes, dates and
   age-specific symbols.
 
+Try it in your browser (runs locally via WebAssembly, no data uploaded):
+[HKID Generator & Validator](https://wal-n.github.io/hkid-web/) · [香港身份證號碼產生器及驗證工具](https://wal-n.github.io/hkid-web/zh-hk/)
+
 ## Why this project?
 
 (Cantonese) 喺香港3間公司、3個 system 入面寫過3次相同嘅 code 之後，我決定整一個可以重用、持續維護嘅 library，幫大家慳返查資料、處理 edge cases 嘅時間，同埋 token。

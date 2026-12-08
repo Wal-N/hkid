@@ -6,6 +6,9 @@ CPython 3.11 and later using the stable ABI. The wheel build targets are
 Windows x86-64, macOS on Apple silicon and Intel, and Linux with glibc 2.28
 or later on x86-64 and ARM64.
 
+Try it in your browser (powered by the same Rust core):
+[HKID Generator & Validator](https://wal-n.github.io/hkid-web/) · [香港身份證號碼產生器及驗證工具](https://wal-n.github.io/hkid-web/zh-hk/)
+
 ## Quick start
 
 Install the prebuilt wheel from [PyPI](https://pypi.org/project/hkid-utils/).

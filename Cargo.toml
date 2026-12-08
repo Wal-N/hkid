@@ -5,7 +5,10 @@ edition = "2024"
 rust-version = "1.100"
 description = "Hong Kong identity card validation, formatting and random test data generation"
 license = "MIT"
+homepage = "https://wal-n.github.io/hkid-web/"
 repository = "https://github.com/Wal-N/hkid"
+keywords = ["hkid", "hong-kong", "validation", "identity-card", "generator"]
+categories = ["localization", "text-processing", "development-tools::testing"]
 readme = "rust/README.md"
 include = [
     "/rust/src/**",
